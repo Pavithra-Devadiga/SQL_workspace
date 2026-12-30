@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Debrixa — Explore. Practice. Grow.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            accent: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Poppins', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .table-scroll {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100%;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    :focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
+    @media (max-width: 640px) {
+      input, textarea, select { font-size: 16px !important; }
+      button { touch-action: manipulation; }
+    }
+    .safe-pb { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    .prose-guide p { margin-bottom: 1rem; line-height: 1.75; font-size: 15px; }
+    .prose-guide h2 { font-size: 1.25rem; font-weight: 700; margin: 1.75rem 0 0.65rem; }
+    .prose-guide ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+    .prose-guide li { margin-bottom: 0.4rem; }
+    .prose-guide pre { background: #111827; color: #F3F4F6; padding: 1rem; border-radius: 0.75rem; overflow-x: auto; max-width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 13px; margin: 1rem 0; }
+    .prose-guide code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+    .prose-guide { min-width: 0; overflow-wrap: break-word; }
+
+    @keyframes splashPop {
+      0% { opacity: 0; transform: scale(0.84) translateY(14px); }
+      60% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splashBar {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+    @keyframes splashFadeUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .splash-logo-anim { animation: splashPop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .splash-text-anim { opacity: 0; animation: splashFadeUp 0.6s ease 0.25s forwards; }
+    .splash-bar-anim { transform-origin: left; animation: splashBar 1.25s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-[100dvh] flex flex-col">
+
+  <!-- Animated Entry Splash -->
+  <div id="introSplash" class="fixed inset-0 z-[100] bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+    <div class="splash-logo-anim flex flex-col items-center gap-4">
+      <svg class="w-20 h-20 sm:w-24 sm:h-24 drop-shadow-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="splashGrad" x1="10" y1="14" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#312E81" />
+            <stop offset="50%" stop-color="#4F46E5" />
+            <stop offset="100%" stop-color="#8B5CF6" />
+          </linearGradient>
+        </defs>
+        <path d="M8 18L27 10L42 15L23 23L8 18Z" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+        <path d="M11 19.5V29" class="stroke-[#0B0F3B] dark:stroke-indigo-200" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="11" cy="30.5" r="2.2" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+        <path d="M18 22H31C44 22 52 29.5 52 40.5C52 51.5 44 58 31 58H18V22Z" fill="url(#splashGrad)" />
+        <path d="M26 30L42 40.5L26 51V30Z" class="fill-white dark:fill-slate-950" />
+        <path d="M29 34.5L38 40.5L29 46.5V34.5Z" class="fill-[#6D28D9] dark:fill-indigo-400" />
+      </svg>
+      <div class="splash-text-anim text-center space-y-1">
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">Debrixa</h1>
+        <p class="text-xs sm:text-sm font-medium tracking-widest uppercase text-accent-600 dark:text-indigo-300">Explore. Practice. Grow.</p>
+      </div>
+    </div>
+    <div class="w-44 h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mt-7">
+      <div class="splash-bar-anim h-full w-full rounded-full bg-gradient-to-r from-indigo-600 via-violet-500 to-indigo-400"></div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+      <button data-nav="home" type="button" class="flex items-center gap-2 text-left shrink-0 rounded-lg py-1">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="debrixaGrad" x1="10" y1="14" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#312E81" />
+              <stop offset="50%" stop-color="#4F46E5" />
+              <stop offset="100%" stop-color="#8B5CF6" />
+            </linearGradient>
+          </defs>
+          <path d="M8 18L27 10L42 15L23 23L8 18Z" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+          <path d="M11 19.5V29" class="stroke-[#0B0F3B] dark:stroke-indigo-200" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="11" cy="30.5" r="2.2" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+          <path d="M18 22H31C44 22 52 29.5 52 40.5C52 51.5 44 58 31 58H18V22Z" fill="url(#debrixaGrad)" />
+          <path d="M26 30L42 40.5L26 51V30Z" class="fill-white dark:fill-slate-900" />
+          <path d="M29 34.5L38 40.5L29 46.5V34.5Z" class="fill-[#6D28D9] dark:fill-indigo-400" />
+        </svg>
+        <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">Debrixa</span>
+      </button>
+      <nav id="desktopNav" class="hidden md:flex items-center gap-1" aria-label="Primary">
+        <button data-nav="home" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition">Home</button>
+        <button data-nav="tests" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition">Tests</button>
+        <button data-nav="practice" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition">Practice</button>
+        <button data-nav="guides" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition">Guides</button>
+        <button data-nav="results" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition">My Results</button>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <span id="engineBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Loading SQLite…</span>
+      <button id="themeToggle" type="button" class="min-w-[38px] min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition inline-flex items-center justify-center gap-1.5" aria-label="Toggle dark mode">
+        <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        <span id="themeToggleLabel" class="hidden sm:inline">Dark</span>
+      </button>
+      <button id="profileBtn" type="button" class="min-h-[38px] flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-accent-600 transition">
+        <span id="profileAvatar" class="w-6 h-6 rounded-full bg-accent-600 text-white flex items-center justify-center text-[11px] font-bold">G</span>
+        <span id="profileNameLabel" class="hidden sm:inline max-w-[90px] truncate">Guest</span>
+      </button>
+      <button id="mobileMenuBtn" type="button" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Open menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Left Slide-In Drawer & Backdrop -->
+  <div id="mobileNavBackdrop" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-xs md:hidden transition-opacity duration-300 opacity-0" aria-hidden="true"></div>
+  <aside id="mobileNav" class="fixed inset-y-0 left-0 z-[55] w-72 max-w-[82vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out md:hidden flex flex-col safe-pb" aria-label="Mobile navigation">
+    <div class="h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 18L27 10L42 15L23 23L8 18Z" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+          <path d="M11 19.5V29" class="stroke-[#0B0F3B] dark:stroke-indigo-200" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="11" cy="30.5" r="2.2" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+          <path d="M18 22H31C44 22 52 29.5 52 40.5C52 51.5 44 58 31 58H18V22Z" fill="url(#debrixaGrad)" />
+          <path d="M26 30L42 40.5L26 51V30Z" class="fill-white dark:fill-slate-900" />
+          <path d="M29 34.5L38 40.5L29 46.5V34.5Z" class="fill-[#6D28D9] dark:fill-indigo-400" />
+        </svg>
+        <span class="font-bold text-base text-slate-900 dark:text-white">Debrixa</span>
+      </div>
+      <button id="closeMobileNavBtn" type="button" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xl leading-none" aria-label="Close navigation">×</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+      <button data-nav="home" type="button" class="mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3">Home</button>
+      <button data-nav="tests" type="button" class="mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3">Tests</button>
+      <button data-nav="practice" type="button" class="mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3">Practice</button>
+      <button data-nav="guides" type="button" class="mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3">Guides</button>
+      <button data-nav="results" type="button" class="mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3">My Results</button>
+    </nav>
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <button id="mobileThemeToggle" type="button" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-slate-800 dark:text-slate-100 flex items-center justify-between">
+        <span>Appearance</span>
+        <span id="mobileThemeLabel" class="text-xs font-semibold text-accent-600 dark:text-indigo-300">Light</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Engine Error Banner -->
+  <div id="engineErrorBanner" class="hidden bg-rose-50 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-800 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <span>The in-browser SQLite engine (sql.js) failed to load. Check your connection or try reloading.</span>
+    <button id="retryEngineBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold shrink-0 hover:bg-rose-700 self-start sm:self-auto">Retry</button>
+  </div>
+
+  <!-- Main Content -->
+  <main id="mainView" class="flex-1 w-full max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-8 safe-pb"></main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-auto">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
+      <span><strong>Debrixa</strong> — Explore. Practice. Grow. Runs SQLite locally in your browser; profiles &amp; progress stay on this device.</span>
+      <span class="hidden sm:inline">Shortcut: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">Ctrl/Cmd+Enter</kbd> to run SQL</span>
+    </div>
+  </footer>
+
+  <!-- Local Profile Modal -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="profileModalTitle" class="text-lg font-bold">Local Profiles</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Profiles separate progress on this browser only. No password or server authentication.</p>
+        </div>
+        <button id="closeProfileModal" type="button" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl leading-none" aria-label="Close">×</button>
+      </div>
+      <div id="profileList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+      <form id="newProfileForm" class="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <input id="newProfileInput" type="text" maxlength="40" required placeholder="New profile name" class="flex-1 min-w-0 h-11 px-3 rounded-lg text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        <button type="submit" class="h-11 px-4 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold shrink-0">Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Submit Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 sm:p-6 space-y-4">
+      <h2 id="confirmTitle" class="text-lg font-bold">Submit Test?</h2>
+      <p id="confirmBody" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Keep Working</button>
+        <button id="confirmOkBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Submit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Random Problem Confirm Modal -->
+  <div id="randomModal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="randomModalTitle">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 sm:p-6 space-y-4">
+      <h2 id="randomModalTitle" class="text-lg font-bold">Pick a Random Problem?</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300">We'll choose a random SQL question from your current list and open it for you.</p>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button id="randomCancelBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+        <button id="randomOkBtn" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg transition-opacity"></div>
+
+  <script>
+    const STORE_KEY = 'debrixa_sql_v2';
+    let SQL = null;
+    let engineStatus = 'loading';
+    let timerInterval = null;
+    let toastTimer = null;
+
+    function blankProfileData() {
+      return { solved: {}, bookmarks: [], revisions: [], drafts: {}, notes: {}, attemptsByQ: {}, attempts: [], activeTest: null };
+    }
+
+    let store = {
+      theme: 'light',
+      activeProfileId: 'p-guest',
+      profiles: [{ id: 'p-guest', name: 'Guest' }],
+      profileData: { 'p-guest': blankProfileData() },
+      customQuestions: []
+    };
+
+    const ui = {
+      route: 'home',
+      activeQId: 'Q-01',
+      pendingTest: null,
+      reviewAttemptId: null,
+      selectedGuideId: 'exec-order',
+      practiceFilter: { search: '', topic: 'all', diff: 'all', status: 'all' },
+      practiceFilterOpen: false,
+      mobileTestTab: 'question',
+      mobileSolveTab: 'question',
+      hintLevel: {}
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function fmtSec(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60), r = s % 60;
+      return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          store = { ...store, ...parsed };
+          if (!Array.isArray(store.profiles) || !store.profiles.length) {
+            store.profiles = [{ id: 'p-guest', name: 'Guest' }];
+            store.activeProfileId = 'p-guest';
+          }
+          if (!store.profileData) store.profileData = {};
+          if (!Array.isArray(store.customQuestions)) store.customQuestions = [];
+        }
+      } catch (e) {}
+      if (!store.profileData[store.activeProfileId]) store.profileData[store.activeProfileId] = blankProfileData();
+    }
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+    function pData() {
+      if (!store.profileData[store.activeProfileId]) store.profileData[store.activeProfileId] = blankProfileData();
+      const pd = store.profileData[store.activeProfileId];
+      if (!pd.attemptsByQ) pd.attemptsByQ = {};
+      if (!pd.drafts) pd.drafts = {};
+      if (!pd.notes) pd.notes = {};
+      if (!pd.solved) pd.solved = {};
+      if (!Array.isArray(pd.bookmarks)) pd.bookmarks = [];
+      if (!Array.isArray(pd.revisions)) pd.revisions = [];
+      if (!Array.isArray(pd.attempts)) pd.attempts = [];
+      return pd;
+    }
+
+    const BUILTIN_GUIDES = [
+      {
+        id: 'exec-order',
+        title: 'SQL Logical Execution Order',
+        readingTime: '4 min read',
+        body: `<p>SQL is written starting with <code>SELECT</code>, but the database evaluates clauses in a very different order:</p>
+          <ul><li><strong>1. FROM / JOIN</strong> — Loads and combines source tables.</li><li><strong>2. WHERE</strong> — Filters individual rows before grouping.</li><li><strong>3. GROUP BY</strong> — Collapses rows into groups.</li><li><strong>4. HAVING</strong> — Filters grouped results.</li><li><strong>5. SELECT</strong> — Computes expressions and aliases.</li><li><strong>6. ORDER BY / LIMIT</strong> — Sorts and limits final rows.</li></ul>
+          <pre>SELECT dept, COUNT(*) AS cnt\nFROM employees\nWHERE salary &gt; 50000\nGROUP BY dept\nHAVING COUNT(*) &gt;= 2\nORDER BY cnt DESC;</pre>
+          <p><strong>Common gotcha:</strong> Because <code>SELECT</code> runs after <code>WHERE</code>, you cannot use a column alias created in <code>SELECT</code> inside your <code>WHERE</code> clause.</p>`
+      },
+      {
+        id: 'nulls',
+        title: 'Three-Valued Logic & NULL Traps',
+        readingTime: '4 min read',
+        body: `<p>In SQL, <code>NULL</code> means <em>unknown</em>, not zero or empty string. Comparisons with <code>NULL</code> evaluate to <code>UNKNOWN</code>, not <code>TRUE</code> or <code>FALSE</code>.</p>
+          <ul><li>Always use <code>IS NULL</code> or <code>IS NOT NULL</code> instead of <code>= NULL</code> or <code>!= NULL</code>.</li><li><code>COUNT(*)</code> counts all rows, while <code>COUNT(col)</code> skips <code>NULL</code> values.</li><li>Use <code>COALESCE(col, 0)</code> to safely replace <code>NULL</code> with a fallback value.</li></ul>
+          <pre>SELECT name\nFROM customers\nWHERE referred_by IS NULL OR referred_by != 2;</pre>`
+      },
+      {
+        id: 'windows',
+        title: 'ROW_NUMBER vs RANK vs DENSE_RANK',
+        readingTime: '5 min read',
+        body: `<p>Window functions compute rankings across partitions without collapsing rows like <code>GROUP BY</code> does:</p>
+          <ul><li><code>ROW_NUMBER()</code> — Always assigns unique sequential integers (1, 2, 3, 4).</li><li><code>RANK()</code> — Ties share a rank and leave gaps (1, 2, 2, 4).</li><li><code>DENSE_RANK()</code> — Ties share a rank with no gaps (1, 2, 2, 3).</li></ul>
+          <pre>SELECT emp_name, dept, salary,\n  DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk\nFROM employees;</pre>`
+      },
+      {
+        id: 'joins',
+        title: 'Joins & Anti-Join Patterns',
+        readingTime: '4 min read',
+        body: `<p>An <strong>INNER JOIN</strong> keeps only matching rows. A <strong>LEFT JOIN</strong> keeps every row from the left table and fills unmatched right columns with <code>NULL</code>.</p>
+          <p>To find rows that exist in table A but <em>not</em> in table B (an <strong>anti-join</strong>), use:</p>
+          <pre>SELECT c.customer_name\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE o.order_id IS NULL;</pre>`
+      },
+      {
+        id: 'where-having',
+        title: 'WHERE vs HAVING Explained',
+        readingTime: '3 min read',
+        body: `<p>Use <code>WHERE</code> to filter raw rows <em>before</em> aggregation. Use <code>HAVING</code> to filter groups <em>after</em> <code>GROUP BY</code>.</p>
+          <pre>SELECT customer_id, SUM(amount) AS total_spent\nFROM orders\nWHERE status = 'paid'\nGROUP BY customer_id\nHAVING SUM(amount) &gt;= 500;</pre>`
+      }
+    ];
+
+    const TEST_PRESETS = [
+      { id: 'beg', title: 'Beginner SQL Test', difficulty: 'Easy', count: 10, minutes: 15, desc: 'Filtering, sorting, NULL checks, and basic joins.' },
+      { id: 'int', title: 'Intermediate SQL Test', difficulty: 'Medium', count: 10, minutes: 25, desc: 'Aggregations, HAVING, subqueries, and CTEs.' },
+      { id: 'adv', title: 'Advanced SQL Test', difficulty: 'Hard', count: 8, minutes: 30, desc: 'Window functions, rankings, and complex analytics.' }
+    ];
+
+    const SCHEMAS = {
+      emp: {
+        main: `CREATE TABLE employees (emp_id INT, emp_name TEXT, dept TEXT, salary INT, manager_id INT);
+INSERT INTO employees VALUES
+  (1,'Alice','Engineering',120000,NULL),
+  (2,'Bob','Engineering',95000,1),
+  (3,'Cara','Engineering',65000,1),
+  (4,'Dan','Sales',80000,NULL),
+  (5,'Eve','Sales',70000,4),
+  (6,'Fay','HR',60000,NULL);`,
+        hidden: `CREATE TABLE employees (emp_id INT, emp_name TEXT, dept TEXT, salary INT, manager_id INT);
+INSERT INTO employees VALUES
+  (10,'Gina','Engineering',130000,NULL),
+  (11,'Hank','Engineering',130000,10),
+  (12,'Ivy','Sales',72000,NULL),
+  (13,'Jack','HR',50000,NULL);`
+      },
+      orders: {
+        main: `CREATE TABLE customers (customer_id INT, customer_name TEXT, city TEXT);
+CREATE TABLE orders (order_id INT, customer_id INT, amount INT, status TEXT, order_date TEXT);
+INSERT INTO customers VALUES (1,'Aria','Bengaluru'),(2,'Ben','Mumbai'),(3,'Chloe','Delhi'),(4,'Dev','Bengaluru');
+INSERT INTO orders VALUES
+  (101,1,450,'paid','2025-01-10'),
+  (102,1,300,'paid','2025-02-12'),
+  (103,2,800,'paid','2025-02-15'),
+  (104,2,200,'cancelled','2025-03-01'),
+  (105,4,150,'paid','2025-03-05');`,
+        hidden: `CREATE TABLE customers (customer_id INT, customer_name TEXT, city TEXT);
+CREATE TABLE orders (order_id INT, customer_id INT, amount INT, status TEXT, order_date TEXT);
+INSERT INTO customers VALUES (10,'Zoe','Pune'),(11,'Liam','Chennai'),(12,'Mia','Pune');
+INSERT INTO orders VALUES
+  (201,10,1000,'paid','2025-04-01'),
+  (202,12,250,'cancelled','2025-04-02');`
+      }
+    };
+
+    const BUILTIN_QUESTIONS = [
+      { id:'Q-01', title:'High Salary Employees', topic:'Filtering', difficulty:'Easy', schema:'emp', statement:'Return emp_id, emp_name, and salary for all employees earning strictly more than 70000. Row order does not matter.', understand:'Filter the employees table using WHERE salary > 70000 so employees earning 70000 or less are excluded.', solutionSql:'SELECT emp_id, emp_name, salary FROM employees WHERE salary > 70000;', hints:['Use a WHERE clause on the salary column.','Use > instead of >= for strictly greater than.'], explanation:'WHERE salary > 70000 keeps only rows strictly above 70000.', orderMatters:false },
+      { id:'Q-02', title:'Engineering Team Names', topic:'Filtering', difficulty:'Easy', schema:'emp', statement:'List emp_name for all employees in the Engineering department. Row order does not matter.', understand:'Select only the emp_name column where dept equals Engineering.', solutionSql:"SELECT emp_name FROM employees WHERE dept = 'Engineering';", hints:['Filter on the dept column.','String literals use single quotes in SQLite.'], explanation:'Filters rows where dept matches Engineering.', orderMatters:false },
+      { id:'Q-03', title:'Top-Level Managers', topic:'NULLs', difficulty:'Easy', schema:'emp', statement:'Find emp_id and emp_name of employees who have no manager (manager_id is NULL). Row order does not matter.', understand:'In SQL, NULL cannot be compared with =. Use IS NULL to identify missing manager_id values.', solutionSql:'SELECT emp_id, emp_name FROM employees WHERE manager_id IS NULL;', hints:['Do not use manager_id = NULL.','Use the IS NULL operator.'], explanation:'IS NULL correctly checks for missing values in SQL.', orderMatters:false },
+      { id:'Q-04', title:'Distinct Departments', topic:'Filtering', difficulty:'Easy', schema:'emp', statement:'Return a unique list of all dept names. Row order does not matter.', understand:'Use DISTINCT on the dept column so each department appears once.', solutionSql:'SELECT DISTINCT dept FROM employees;', hints:['Use the DISTINCT keyword after SELECT.'], explanation:'DISTINCT removes duplicate department values.', orderMatters:false },
+      { id:'Q-05', title:'Paid Orders Only', topic:'Filtering', difficulty:'Easy', schema:'orders', statement:'Return order_id, customer_id, and amount for all orders with status = paid. Row order does not matter.', understand:'Filter the orders table where status equals paid.', solutionSql:"SELECT order_id, customer_id, amount FROM orders WHERE status = 'paid';", hints:['Check the status column in orders.'], explanation:'Filters only completed paid orders.', orderMatters:false },
+      { id:'Q-06', title:'Customers in Bengaluru', topic:'Filtering', difficulty:'Easy', schema:'orders', statement:'Return customer_id and customer_name for customers located in Bengaluru. Row order does not matter.', understand:'Filter the customers table by city = Bengaluru.', solutionSql:"SELECT customer_id, customer_name FROM customers WHERE city = 'Bengaluru';", hints:['Query the customers table with WHERE city = ...'], explanation:'Simple equality filter on the city column.', orderMatters:false },
+      { id:'Q-07', title:'Employees With a Manager', topic:'NULLs', difficulty:'Easy', schema:'emp', statement:'Return emp_name and manager_id for employees who report to a manager. Row order does not matter.', understand:'Exclude rows where manager_id is NULL using IS NOT NULL.', solutionSql:'SELECT emp_name, manager_id FROM employees WHERE manager_id IS NOT NULL;', hints:['Use IS NOT NULL on manager_id.'], explanation:'IS NOT NULL returns only rows with a non-null manager.', orderMatters:false },
+      { id:'Q-08', title:'Total Employees Count', topic:'Aggregation', difficulty:'Easy', schema:'emp', statement:'Return a single column emp_count containing the total number of employees.', understand:'Use COUNT(*) with the alias emp_count.', solutionSql:'SELECT COUNT(*) AS emp_count FROM employees;', hints:['Use COUNT(*) to count all rows.','Alias the result as emp_count.'], explanation:'COUNT(*) counts every row in the table.', orderMatters:false },
+      { id:'Q-09', title:'Orders Sorted by Amount', topic:'Filtering', difficulty:'Easy', schema:'orders', statement:'Return order_id and amount for all orders sorted from highest amount to lowest.', understand:'Sort using ORDER BY amount DESC so the largest orders appear first.', solutionSql:'SELECT order_id, amount FROM orders ORDER BY amount DESC;', hints:['Use ORDER BY with DESC.'], explanation:'ORDER BY amount DESC sorts in descending order.', orderMatters:true },
+      { id:'Q-10', title:'Total Paid Revenue', topic:'Aggregation', difficulty:'Easy', schema:'orders', statement:'Return total_revenue as the sum of amount across all paid orders.', understand:'Filter to paid orders first with WHERE, then aggregate with SUM(amount).', solutionSql:"SELECT SUM(amount) AS total_revenue FROM orders WHERE status = 'paid';", hints:['Filter status = paid in WHERE.','Use SUM(amount) AS total_revenue.'], explanation:'Aggregates amount only for paid orders.', orderMatters:false },
+      { id:'Q-11', title:'Employees per Department', topic:'Aggregation', difficulty:'Easy', schema:'emp', statement:'Return dept and emp_count showing how many employees belong to each department. Row order does not matter.', understand:'Group rows by dept and count rows in each group.', solutionSql:'SELECT dept, COUNT(*) AS emp_count FROM employees GROUP BY dept;', hints:['Use GROUP BY dept.'], explanation:'GROUP BY aggregates employee counts per department.', orderMatters:false },
+      { id:'Q-12', title:'Customer Names and Order IDs', topic:'Joins', difficulty:'Easy', schema:'orders', statement:'Return customer_name and order_id for every order placed. Row order does not matter.', understand:'INNER JOIN customers and orders on customer_id.', solutionSql:'SELECT c.customer_name, o.order_id FROM customers c INNER JOIN orders o ON c.customer_id = o.customer_id;', hints:['Join customers and orders on customer_id.'], explanation:'INNER JOIN matches each order to its customer.', orderMatters:false },
+      { id:'Q-13', title:'Large Orders Above 400', topic:'Filtering', difficulty:'Easy', schema:'orders', statement:'Return order_id and amount for orders with amount >= 400. Row order does not matter.', understand:'Use WHERE amount >= 400 to include 400 and above.', solutionSql:'SELECT order_id, amount FROM orders WHERE amount >= 400;', hints:['Use >= for at least 400.'], explanation:'Inclusive threshold filter.', orderMatters:false },
+      { id:'Q-14', title:'Average Salary Overall', topic:'Aggregation', difficulty:'Easy', schema:'emp', statement:'Return avg_salary rounded to 2 decimal places across all employees.', understand:'Wrap AVG(salary) in ROUND(..., 2).', solutionSql:'SELECT ROUND(AVG(salary), 2) AS avg_salary FROM employees;', hints:['Use ROUND(AVG(salary), 2).'], explanation:'Computes mean salary rounded to 2 decimals.', orderMatters:false },
+      { id:'Q-15', title:'Customers Without Orders', topic:'Joins', difficulty:'Medium', schema:'orders', statement:'Return customer_id and customer_name for customers who have never placed an order. Row order does not matter.', understand:'Use a LEFT JOIN from customers to orders and filter where o.order_id IS NULL.', solutionSql:'SELECT c.customer_id, c.customer_name FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_id IS NULL;', hints:['Start with customers LEFT JOIN orders.','Keep rows where o.order_id IS NULL.'], explanation:'Classic anti-join pattern using LEFT JOIN + IS NULL.', orderMatters:false },
+      { id:'Q-16', title:'Departments With 2+ Employees', topic:'Aggregation', difficulty:'Medium', schema:'emp', statement:'Return dept and emp_count for departments having at least 2 employees. Row order does not matter.', understand:'Group by dept and filter groups using HAVING COUNT(*) >= 2.', solutionSql:'SELECT dept, COUNT(*) AS emp_count FROM employees GROUP BY dept HAVING COUNT(*) >= 2;', hints:['Use HAVING, not WHERE, for group counts.'], explanation:'HAVING filters grouped results after aggregation.', orderMatters:false },
+      { id:'Q-17', title:'Above Average Earners', topic:'Subqueries', difficulty:'Medium', schema:'emp', statement:'Return emp_name and salary for employees earning strictly more than the company average salary. Row order does not matter.', understand:'Compare each row salary against a scalar subquery returning AVG(salary).', solutionSql:'SELECT emp_name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees);', hints:['Put SELECT AVG(salary) FROM employees in a subquery.'], explanation:'Scalar subquery calculates the overall average for comparison.', orderMatters:false },
+      { id:'Q-18', title:'Paid Spend per Customer', topic:'Joins', difficulty:'Medium', schema:'orders', statement:'Return customer_name and total_spent for every customer (show 0 if no paid orders). Row order does not matter.', understand:'LEFT JOIN customers to orders with status filter in the ON clause, then wrap SUM in COALESCE.', solutionSql:"SELECT c.customer_name, COALESCE(SUM(o.amount), 0) AS total_spent FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = 'paid' GROUP BY c.customer_id, c.customer_name;", hints:['Put status = paid inside the JOIN ON condition.','Use COALESCE(SUM(...), 0).'], explanation:'Filtering in ON preserves customers with zero paid orders.', orderMatters:false },
+      { id:'Q-19', title:'Highest Paid per Department', topic:'Window Functions', difficulty:'Medium', schema:'emp', statement:'Return dept, emp_name, and salary for the highest earner(s) in each department. Include ties. Row order does not matter.', understand:'Rank salaries inside each department with DENSE_RANK() and filter rnk = 1.', solutionSql:'WITH ranked AS (SELECT dept, emp_name, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk FROM employees) SELECT dept, emp_name, salary FROM ranked WHERE rnk = 1;', hints:['Use DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC).'], explanation:'DENSE_RANK keeps ties at rank 1 for every department.', orderMatters:false },
+      { id:'Q-20', title:'Department Salary Share', topic:'CTEs', difficulty:'Medium', schema:'emp', statement:'Return dept and total_salary sorted from highest total_salary to lowest.', understand:'Aggregate SUM(salary) per department and sort descending.', solutionSql:'SELECT dept, SUM(salary) AS total_salary FROM employees GROUP BY dept ORDER BY total_salary DESC;', hints:['GROUP BY dept and ORDER BY total_salary DESC.'], explanation:'Sums salaries per department in descending order.', orderMatters:true },
+      { id:'Q-21', title:'Employees Earning More Than Average in Their Dept', topic:'CTEs', difficulty:'Hard', schema:'emp', statement:'Return emp_name, dept, and salary for employees earning strictly more than their own department average. Row order does not matter.', understand:'Compute department averages in a CTE or window function, then join/filter where salary > dept_avg.', solutionSql:'WITH d AS (SELECT dept, AVG(salary) AS avg_sal FROM employees GROUP BY dept) SELECT e.emp_name, e.dept, e.salary FROM employees e JOIN d ON e.dept = d.dept WHERE e.salary > d.avg_sal;', hints:['Create a CTE with dept and AVG(salary).','Join employees to the CTE on dept.'], explanation:'Compares each employee against their own department mean.', orderMatters:false },
+      { id:'Q-22', title:'Running Salary Total by Department', topic:'Window Functions', difficulty:'Hard', schema:'emp', statement:'Return emp_id, dept, salary, and running_total ordered by dept ASC, emp_id ASC.', understand:'Use SUM(salary) OVER (PARTITION BY dept ORDER BY emp_id) for cumulative totals.', solutionSql:'SELECT emp_id, dept, salary, SUM(salary) OVER (PARTITION BY dept ORDER BY emp_id) AS running_total FROM employees ORDER BY dept ASC, emp_id ASC;', hints:['Use a window SUM with PARTITION BY dept ORDER BY emp_id.'], explanation:'Windowed SUM produces a running total without collapsing rows.', orderMatters:true },
+      { id:'Q-23', title:'Second Highest Salary Overall', topic:'Window Functions', difficulty:'Hard', schema:'emp', statement:'Return the second highest distinct salary as second_salary.', understand:'Use DENSE_RANK() ordered by salary DESC and pick rnk = 2 (DISTINCT avoids duplicates on ties).', solutionSql:'SELECT DISTINCT salary AS second_salary FROM (SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk FROM employees) WHERE rnk = 2;', hints:['Use DENSE_RANK() OVER (ORDER BY salary DESC).','Filter WHERE rnk = 2.'], explanation:'DENSE_RANK handles tied top salaries properly.', orderMatters:false },
+      { id:'Q-24', title:'Managers With Direct Reports', topic:'Joins', difficulty:'Hard', schema:'emp', statement:'Return manager_name and report_count for every manager who has at least 1 direct report. Row order does not matter.', understand:'Self-join employees e (report) to employees m (manager) on e.manager_id = m.emp_id.', solutionSql:'SELECT m.emp_name AS manager_name, COUNT(e.emp_id) AS report_count FROM employees e JOIN employees m ON e.manager_id = m.emp_id GROUP BY m.emp_id, m.emp_name;', hints:['Self-join employees to itself.','Group by manager id and name.'], explanation:'Self-join maps employees back to their manager row.', orderMatters:false },
+      { id:'Q-25', title:'Lowest Salary in Each Department', topic:'Aggregation', difficulty:'Easy', schema:'emp', statement:'Return dept and min_salary for every department. Row order does not matter.', understand:'Group rows by dept and apply MIN(salary).', solutionSql:'SELECT dept, MIN(salary) AS min_salary FROM employees GROUP BY dept;', hints:['Use MIN(salary) with GROUP BY dept.'], explanation:'MIN returns the smallest salary inside each group.', orderMatters:false },
+      { id:'Q-26', title:'Highest Paid Employee Overall', topic:'Filtering', difficulty:'Easy', schema:'emp', statement:'Return emp_name and salary for the highest paid employee(s). Include ties. Row order does not matter.', understand:'Compare salary against a subquery returning MAX(salary).', solutionSql:'SELECT emp_name, salary FROM employees WHERE salary = (SELECT MAX(salary) FROM employees);', hints:['Use WHERE salary = (SELECT MAX(salary) FROM employees).'], explanation:'Handles ties cleanly unlike LIMIT 1.', orderMatters:false },
+      { id:'Q-27', title:'Cancelled Orders Count', topic:'Filtering', difficulty:'Easy', schema:'orders', statement:'Return cancelled_count as the number of orders with status = cancelled.', understand:'Filter where status equals cancelled and count rows.', solutionSql:"SELECT COUNT(*) AS cancelled_count FROM orders WHERE status = 'cancelled';", hints:['Filter status = cancelled in WHERE.'], explanation:'Counts only cancelled orders.', orderMatters:false },
+      { id:'Q-28', title:'Average Paid Order Amount', topic:'Aggregation', difficulty:'Easy', schema:'orders', statement:'Return avg_amount rounded to 2 decimals for paid orders.', understand:'Filter status = paid then apply ROUND(AVG(amount), 2).', solutionSql:"SELECT ROUND(AVG(amount), 2) AS avg_amount FROM orders WHERE status = 'paid';", hints:['Use ROUND(AVG(amount), 2).'], explanation:'Mean value of paid orders rounded to 2 decimal places.', orderMatters:false },
+      { id:'Q-29', title:'Orders Placed in February 2025', topic:'Dates', difficulty:'Easy', schema:'orders', statement:'Return order_id and order_date for orders placed in February 2025. Row order does not matter.', understand:'Use LIKE 2025-02-% or strftime to match year and month.', solutionSql:"SELECT order_id, order_date FROM orders WHERE order_date LIKE '2025-02-%';", hints:['Match the YYYY-MM prefix with LIKE.'], explanation:'SQLite stores ISO dates as text, so LIKE matches month prefixes reliably.', orderMatters:false },
+      { id:'Q-30', title:'Latest Order Date', topic:'Dates', difficulty:'Easy', schema:'orders', statement:'Return latest_date as the most recent order_date.', understand:'Apply MAX(order_date) across the orders table.', solutionSql:'SELECT MAX(order_date) AS latest_date FROM orders;', hints:['ISO date strings sort chronologically with MAX().'], explanation:'MAX returns the latest YYYY-MM-DD value.', orderMatters:false },
+      { id:'Q-31', title:'Cities With Multiple Customers', topic:'Aggregation', difficulty:'Medium', schema:'orders', statement:'Return city and customer_count for cities with more than 1 customer. Row order does not matter.', understand:'Group customers by city and filter with HAVING COUNT(*) > 1.', solutionSql:'SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city HAVING COUNT(*) > 1;', hints:['Use GROUP BY city and HAVING COUNT(*) > 1.'], explanation:'Filters out single-customer cities.', orderMatters:false },
+      { id:'Q-32', title:'Customer Order Frequency', topic:'Joins', difficulty:'Medium', schema:'orders', statement:'Return customer_name and order_count for every customer including those with 0 orders. Row order does not matter.', understand:'LEFT JOIN customers to orders and COUNT(o.order_id) so unmatched rows return 0.', solutionSql:'SELECT c.customer_name, COUNT(o.order_id) AS order_count FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id, c.customer_name;', hints:['Use COUNT(o.order_id), not COUNT(*).'], explanation:'COUNT(col) skips NULLs produced by LEFT JOIN.', orderMatters:false },
+      { id:'Q-33', title:'Rank Employees by Salary', topic:'Window Functions', difficulty:'Medium', schema:'emp', statement:'Return emp_name, salary, and salary_rank using RANK() ordered by salary DESC. Return final results ordered by salary_rank ASC, emp_name ASC.', understand:'Apply RANK() OVER (ORDER BY salary DESC).', solutionSql:'SELECT emp_name, salary, RANK() OVER (ORDER BY salary DESC) AS salary_rank FROM employees ORDER BY salary_rank ASC, emp_name ASC;', hints:['Use RANK() OVER (ORDER BY salary DESC).'], explanation:'RANK leaves gaps on ties.', orderMatters:true },
+      { id:'Q-34', title:'Salary Difference From Department Max', topic:'Window Functions', difficulty:'Medium', schema:'emp', statement:'Return emp_name, dept, salary, and diff_from_max (max salary in dept minus employee salary). Row order does not matter.', understand:'Subtract salary from MAX(salary) OVER (PARTITION BY dept).', solutionSql:'SELECT emp_name, dept, salary, MAX(salary) OVER (PARTITION BY dept) - salary AS diff_from_max FROM employees;', hints:['Use a window MAX partitioned by dept.'], explanation:'Computes gap to top earner in each department.', orderMatters:false },
+      { id:'Q-35', title:'Monthly Paid Revenue', topic:'Dates', difficulty:'Medium', schema:'orders', statement:'Return month (YYYY-MM) and revenue for paid orders grouped by month, ordered by month ASC.', understand:'Extract substr(order_date, 1, 7) and sum amount.', solutionSql:"SELECT substr(order_date, 1, 7) AS month, SUM(amount) AS revenue FROM orders WHERE status = 'paid' GROUP BY month ORDER BY month ASC;", hints:['Use substr(order_date, 1, 7) for YYYY-MM.'], explanation:'Aggregates revenue per calendar month.', orderMatters:true },
+      { id:'Q-36', title:'Top Customer by Paid Spend', topic:'CTEs', difficulty:'Medium', schema:'orders', statement:'Return customer_name and total_spent for the customer(s) with the highest paid spend. Include ties. Row order does not matter.', understand:'Aggregate paid spend per customer in a CTE and filter where total_spent equals MAX.', solutionSql:"WITH s AS (SELECT c.customer_name, SUM(o.amount) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'paid' GROUP BY c.customer_id, c.customer_name) SELECT customer_name, total_spent FROM s WHERE total_spent = (SELECT MAX(total_spent) FROM s);", hints:['Compute total_spent in a CTE first.'], explanation:'Safely returns all tied top spenders.', orderMatters:false },
+      { id:'Q-37', title:'Employees Earning Above Their Manager', topic:'Joins', difficulty:'Hard', schema:'emp', statement:'Return emp_name and salary for employees who earn strictly more than their manager. Row order does not matter.', understand:'Self-join employees e to employees m on e.manager_id = m.emp_id and compare salaries.', solutionSql:'SELECT e.emp_name, e.salary FROM employees e JOIN employees m ON e.manager_id = m.emp_id WHERE e.salary > m.salary;', hints:['Self-join employees as e and m.'], explanation:'Compares employee salary directly to manager salary.', orderMatters:false },
+      { id:'Q-38', title:'Average Salary Gap Between Highest and Lowest', topic:'Subqueries', difficulty:'Hard', schema:'emp', statement:'Return salary_spread as MAX(salary) minus MIN(salary) across the company.', understand:'Compute MAX(salary) - MIN(salary) in a single SELECT.', solutionSql:'SELECT MAX(salary) - MIN(salary) AS salary_spread FROM employees;', hints:['Subtract MIN(salary) from MAX(salary).'], explanation:'Single-pass calculation of total salary range.', orderMatters:false },
+      { id:'Q-39', title:'Debug: Count Non-NULL Managers Correctly', topic:'Debugging', difficulty:'Medium', schema:'emp', statement:'Return managed_count as the number of employees who have a non-NULL manager_id.', understand:'COUNT(manager_id) automatically ignores NULL values unlike COUNT(*).', solutionSql:'SELECT COUNT(manager_id) AS managed_count FROM employees;', hints:['Pass manager_id directly into COUNT().'], explanation:'COUNT(col) skips NULL rows.', orderMatters:false },
+      { id:'Q-40', title:'Debug: Filter Paid Orders Without Dropping Customers', topic:'Debugging', difficulty:'Hard', schema:'orders', statement:'Return customer_name and paid_count for every customer (0 if they have no paid orders). Row order does not matter.', understand:'Move the status = paid filter from WHERE into the LEFT JOIN ON clause.', solutionSql:"SELECT c.customer_name, COUNT(o.order_id) AS paid_count FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = 'paid' GROUP BY c.customer_id, c.customer_name;", hints:['Put status = paid inside ON, not WHERE.'], explanation:'Filtering in WHERE turns a LEFT JOIN into an INNER JOIN.', orderMatters:false }
+    ];
+
+    const EXTRA_QUESTIONS_80 = [
+      ['Q-41','Sales Team Directory','Filtering','Easy','emp','Return emp_id and emp_name for employees in the Sales department. Row order does not matter.','Filter the employees table where dept equals Sales.','SELECT emp_id, emp_name FROM employees WHERE dept = \'Sales\';','Use WHERE dept = \'Sales\'.','Simple equality filter on department.'],
+      ['Q-42','HR Department Roster','Filtering','Easy','emp','Return all columns for employees in the HR department. Row order does not matter.','Use SELECT * with WHERE dept = \'HR\'.','SELECT * FROM employees WHERE dept = \'HR\';','Filter on dept = \'HR\'.','Returns every column for HR staff.'],
+      ['Q-43','Employees Outside HR','Filtering','Easy','emp','Return emp_name and dept for employees who are NOT in HR. Row order does not matter.','Use != or <> to exclude HR rows.','SELECT emp_name, dept FROM employees WHERE dept != \'HR\';','Use WHERE dept != \'HR\'.','Excludes HR employees.'],
+      ['Q-44','Mid-Range Salaries','Filtering','Easy','emp','Return emp_name and salary for employees earning between 65000 and 95000 inclusive. Row order does not matter.','Use BETWEEN 65000 AND 95000.','SELECT emp_name, salary FROM employees WHERE salary BETWEEN 65000 AND 95000;','BETWEEN is inclusive on both ends.','Filters salaries inside the closed range.'],
+      ['Q-45','Names Starting With A','Filtering','Easy','emp','Return emp_id and emp_name for employees whose name starts with A. Row order does not matter.','Use LIKE \'A%\' for prefix matching.','SELECT emp_id, emp_name FROM employees WHERE emp_name LIKE \'A%\';','% matches zero or more characters.','Matches names beginning with A.'],
+      ['Q-46','Names Ending With e','Filtering','Easy','emp','Return emp_name for employees whose name ends with e. Row order does not matter.','Use LIKE \'%e\' for suffix matching.','SELECT emp_name FROM employees WHERE emp_name LIKE \'%e\';','% goes before the letter e.','Matches names ending in e.'],
+      ['Q-47','Engineering or HR Staff','Filtering','Easy','emp','Return emp_name and dept for employees in Engineering or HR. Row order does not matter.','Use IN (\'Engineering\', \'HR\').','SELECT emp_name, dept FROM employees WHERE dept IN (\'Engineering\', \'HR\');','Use the IN operator for a list of values.','Cleaner than chaining OR conditions.'],
+      ['Q-48','Employees Sorted Alphabetically','Filtering','Easy','emp','Return emp_name and dept sorted by emp_name ascending.','Use ORDER BY emp_name ASC.','SELECT emp_name, dept FROM employees ORDER BY emp_name ASC;','Use ORDER BY with ASC.','Alphabetical order by name.',true],
+      ['Q-49','Highest Paid First','Filtering','Easy','emp','Return emp_name and salary sorted from highest salary to lowest.','Sort using ORDER BY salary DESC.','SELECT emp_name, salary FROM employees ORDER BY salary DESC;','Use DESC for descending order.','Lists top earners first.',true],
+      ['Q-50','Top 3 Highest Salaries','Filtering','Easy','emp','Return emp_name and salary for the top 3 highest paid employees ordered by salary DESC.','Order by salary DESC and limit to 3 rows.','SELECT emp_name, salary FROM employees ORDER BY salary DESC LIMIT 3;','Combine ORDER BY DESC with LIMIT 3.','Returns top 3 earners.',true],
+      ['Q-51','Small Orders Under 300','Filtering','Easy','orders','Return order_id and amount for orders with amount strictly less than 300. Row order does not matter.','Use WHERE amount < 300.','SELECT order_id, amount FROM orders WHERE amount < 300;','Use < for strictly less than.','Filters small orders.'],
+      ['Q-52','Distinct Customer Cities','Filtering','Easy','orders','Return unique city names from the customers table. Row order does not matter.','Use SELECT DISTINCT city.','SELECT DISTINCT city FROM customers;','Add DISTINCT after SELECT.','Removes duplicate cities.'],
+      ['Q-53','Customers Outside Delhi','Filtering','Easy','orders','Return customer_id and customer_name for customers not living in Delhi. Row order does not matter.','Use WHERE city != \'Delhi\'.','SELECT customer_id, customer_name FROM customers WHERE city != \'Delhi\';','Exclude Delhi using !=.','Lists non-Delhi customers.'],
+      ['Q-54','Orders From Mumbai Customers','Filtering','Easy','orders','Return order_id and amount for orders placed by customers in Mumbai. Row order does not matter.','Join customers and orders and filter city = \'Mumbai\'.','SELECT o.order_id, o.amount FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE c.city = \'Mumbai\';','Join orders to customers on customer_id.','Filters orders by customer city.'],
+      ['Q-55','Unique Order Statuses','Filtering','Easy','orders','Return all distinct status values in the orders table. Row order does not matter.','Use SELECT DISTINCT status.','SELECT DISTINCT status FROM orders;','Use DISTINCT on status.','Shows every status present.'],
+      ['Q-56','Uppercase Employee Names','Filtering','Easy','emp','Return emp_id and upper_name (emp_name in uppercase). Row order does not matter.','Use the UPPER(emp_name) string function.','SELECT emp_id, UPPER(emp_name) AS upper_name FROM employees;','Use UPPER() and alias as upper_name.','Transforms names to uppercase.'],
+      ['Q-57','Employee Name Lengths','Filtering','Easy','emp','Return emp_name and name_len (number of characters in emp_name). Row order does not matter.','Use LENGTH(emp_name) in SQLite.','SELECT emp_name, LENGTH(emp_name) AS name_len FROM employees;','Use LENGTH() in SQLite.','Computes character length of each name.'],
+      ['Q-58','Annual Bonus Preview','Filtering','Easy','emp','Return emp_name and bonus_10pct as 10% of salary. Row order does not matter.','Multiply salary by 0.10.','SELECT emp_name, salary * 0.10 AS bonus_10pct FROM employees;','Use salary * 0.10.','Arithmetic expression in SELECT.'],
+      ['Q-59','Salary Tier Label','Filtering','Easy','emp','Return emp_name, salary, and tier (High if salary >= 90000 else Standard). Row order does not matter.','Use a CASE WHEN expression.','SELECT emp_name, salary, CASE WHEN salary >= 90000 THEN \'High\' ELSE \'Standard\' END AS tier FROM employees;','Use CASE WHEN ... THEN ... ELSE ... END.','Categorizes salaries into tiers.'],
+      ['Q-60','Order Size Label','Filtering','Easy','orders','Return order_id, amount, and size_label (Large if amount >= 500 else Regular). Row order does not matter.','Use CASE WHEN on amount.','SELECT order_id, amount, CASE WHEN amount >= 500 THEN \'Large\' ELSE \'Regular\' END AS size_label FROM orders;','Compare amount >= 500 inside CASE.','Tags large vs regular orders.'],
+      ['Q-61','Maximum Salary Overall','Aggregation','Easy','emp','Return max_salary across all employees.','Use MAX(salary) AS max_salary.','SELECT MAX(salary) AS max_salary FROM employees;','Apply MAX() to salary.','Finds the highest salary.'],
+      ['Q-62','Minimum Salary Overall','Aggregation','Easy','emp','Return min_salary across all employees.','Use MIN(salary) AS min_salary.','SELECT MIN(salary) AS min_salary FROM employees;','Apply MIN() to salary.','Finds the lowest salary.'],
+      ['Q-63','Total Payroll Expense','Aggregation','Easy','emp','Return total_payroll as the sum of all employee salaries.','Use SUM(salary) AS total_payroll.','SELECT SUM(salary) AS total_payroll FROM employees;','Use SUM(salary).','Adds up all salaries.'],
+      ['Q-64','Count Unique Departments','Aggregation','Easy','emp','Return dept_count as the number of distinct departments.','Use COUNT(DISTINCT dept).','SELECT COUNT(DISTINCT dept) AS dept_count FROM employees;','Put DISTINCT inside COUNT().','Counts unique departments.'],
+      ['Q-65','Average Salary per Department','Aggregation','Easy','emp','Return dept and avg_salary rounded to 2 decimal places per department. Row order does not matter.','Group by dept and round AVG(salary).','SELECT dept, ROUND(AVG(salary), 2) AS avg_salary FROM employees GROUP BY dept;','Use GROUP BY dept and ROUND(AVG(salary), 2).','Mean salary by department.'],
+      ['Q-66','Maximum Salary per Department','Aggregation','Easy','emp','Return dept and max_salary for each department. Row order does not matter.','Group by dept and apply MAX(salary).','SELECT dept, MAX(salary) AS max_salary FROM employees GROUP BY dept;','Use MAX(salary) with GROUP BY dept.','Top salary in each department.'],
+      ['Q-67','Department Payroll Totals','Aggregation','Easy','emp','Return dept and total_salary for each department. Row order does not matter.','Group by dept and apply SUM(salary).','SELECT dept, SUM(salary) AS total_salary FROM employees GROUP BY dept;','Use SUM(salary) with GROUP BY dept.','Total salary spend per department.'],
+      ['Q-68','Total Orders Count','Aggregation','Easy','orders','Return order_count as the total number of rows in orders.','Use COUNT(*) AS order_count.','SELECT COUNT(*) AS order_count FROM orders;','Use COUNT(*).','Counts all orders.'],
+      ['Q-69','Total Customers Count','Aggregation','Easy','orders','Return customer_count as the total number of customers.','Use COUNT(*) AS customer_count.','SELECT COUNT(*) AS customer_count FROM customers;','Query customers with COUNT(*).','Counts all registered customers.'],
+      ['Q-70','Largest Single Order','Aggregation','Easy','orders','Return max_order as the highest amount in orders.','Use MAX(amount).','SELECT MAX(amount) AS max_order FROM orders;','Apply MAX() to amount.','Finds peak order value.'],
+      ['Q-71','Smallest Paid Order','Aggregation','Easy','orders','Return min_paid as the smallest amount among paid orders.','Filter status = \'paid\' then use MIN(amount).','SELECT MIN(amount) AS min_paid FROM orders WHERE status = \'paid\';','Filter paid orders before MIN().','Smallest completed order.'],
+      ['Q-72','Customers per City','Aggregation','Easy','orders','Return city and customer_count showing how many customers live in each city. Row order does not matter.','Group customers by city and count rows.','SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city;','GROUP BY city.','Customer distribution by city.'],
+      ['Q-73','Orders Count by Status','Aggregation','Easy','orders','Return status and order_count grouped by order status. Row order does not matter.','Group orders by status and count.','SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status;','GROUP BY status.','Breakdown of paid vs cancelled orders.'],
+      ['Q-74','High-Payroll Departments','Aggregation','Medium','emp','Return dept and total_salary for departments whose total salary exceeds 100000. Row order does not matter.','Group by dept and use HAVING SUM(salary) > 100000.','SELECT dept, SUM(salary) AS total_salary FROM employees GROUP BY dept HAVING SUM(salary) > 100000;','Filter groups with HAVING.','Identifies high-budget departments.'],
+      ['Q-75','High-Average Departments','Aggregation','Medium','emp','Return dept and avg_salary for departments with average salary >= 75000. Row order does not matter.','Group by dept and filter with HAVING AVG(salary) >= 75000.','SELECT dept, ROUND(AVG(salary), 2) AS avg_salary FROM employees GROUP BY dept HAVING AVG(salary) >= 75000;','Use HAVING AVG(salary) >= 75000.','Departments with strong average pay.'],
+      ['Q-76','High-Value Customers','Aggregation','Medium','orders','Return customer_id and total_paid for customers whose paid orders sum to >= 500. Row order does not matter.','Filter status = \'paid\', group by customer_id, HAVING SUM(amount) >= 500.','SELECT customer_id, SUM(amount) AS total_paid FROM orders WHERE status = \'paid\' GROUP BY customer_id HAVING SUM(amount) >= 500;','Use WHERE for status and HAVING for SUM.','Identifies high-spending customers.'],
+      ['Q-77','Cancelled Revenue Total','Aggregation','Easy','orders','Return lost_revenue as the sum of amount for cancelled orders (0 if none).','Wrap SUM(amount) in COALESCE(..., 0).','SELECT COALESCE(SUM(amount), 0) AS lost_revenue FROM orders WHERE status = \'cancelled\';','Use COALESCE to avoid NULL on empty sets.','Total value of cancelled orders.'],
+      ['Q-78','City Paid Revenue','Aggregation','Medium','orders','Return city and paid_revenue for cities with paid orders. Row order does not matter.','Join customers and orders, filter status = \'paid\', group by city.','SELECT c.city, SUM(o.amount) AS paid_revenue FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = \'paid\' GROUP BY c.city;','Join tables and group by c.city.','Revenue aggregated by customer city.'],
+      ['Q-79','Repeat Paying Customers','Aggregation','Medium','orders','Return customer_id and paid_orders for customers with more than 1 paid order. Row order does not matter.','Filter paid orders, group by customer_id, HAVING COUNT(*) > 1.','SELECT customer_id, COUNT(*) AS paid_orders FROM orders WHERE status = \'paid\' GROUP BY customer_id HAVING COUNT(*) > 1;','Use HAVING COUNT(*) > 1.','Finds repeat buyers.'],
+      ['Q-80','Salary Spread per Department','Aggregation','Medium','emp','Return dept and spread (MAX(salary) - MIN(salary)) for each department. Row order does not matter.','Group by dept and subtract MIN from MAX.','SELECT dept, MAX(salary) - MIN(salary) AS spread FROM employees GROUP BY dept;','Compute MAX(salary) - MIN(salary).','Measures pay gap inside each dept.'],
+      ['Q-81','Employee and Manager Names','Joins','Medium','emp','Return emp_name and manager_name (NULL if no manager) for every employee. Row order does not matter.','LEFT JOIN employees e to employees m on e.manager_id = m.emp_id.','SELECT e.emp_name, m.emp_name AS manager_name FROM employees e LEFT JOIN employees m ON e.manager_id = m.emp_id;','Use a LEFT self-join so top-level managers stay.','Maps every employee to their manager.'],
+      ['Q-82','Manager Name Fallback','NULLs','Easy','emp','Return emp_name and manager_label showing manager name or \'CEO/Top\' when NULL. Row order does not matter.','Use COALESCE(m.emp_name, \'CEO/Top\') with a LEFT self-join.','SELECT e.emp_name, COALESCE(m.emp_name, \'CEO/Top\') AS manager_label FROM employees e LEFT JOIN employees m ON e.manager_id = m.emp_id;','Wrap m.emp_name in COALESCE().','Replaces NULL manager names cleanly.'],
+      ['Q-83','Customer Cities With Orders','Joins','Medium','orders','Return distinct city names that have at least one order. Row order does not matter.','INNER JOIN customers and orders and select DISTINCT city.','SELECT DISTINCT c.city FROM customers c JOIN orders o ON c.customer_id = o.customer_id;','Use DISTINCT with INNER JOIN.','Cities with active order history.'],
+      ['Q-84','Full Customer Order Summary','Joins','Medium','orders','Return customer_name, total_orders, and paid_orders for every customer. Row order does not matter.','LEFT JOIN orders and use conditional COUNT/SUM.','SELECT c.customer_name, COUNT(o.order_id) AS total_orders, SUM(CASE WHEN o.status = \'paid\' THEN 1 ELSE 0 END) AS paid_orders FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id, c.customer_name;','Use SUM(CASE WHEN ... THEN 1 ELSE 0 END).','Counts both total and paid orders per customer.'],
+      ['Q-85','Customers With Only Cancelled or No Orders','Joins','Medium','orders','Return customer_name for customers who have zero paid orders. Row order does not matter.','LEFT JOIN paid orders in ON clause and filter WHERE o.order_id IS NULL.','SELECT c.customer_name FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = \'paid\' WHERE o.order_id IS NULL;','Filter paid inside ON, then check IS NULL.','Anti-join specifically for paid orders.'],
+      ['Q-86','Count Employees Without Managers','NULLs','Easy','emp','Return top_level_count as the number of employees where manager_id IS NULL.','Use WHERE manager_id IS NULL with COUNT(*).','SELECT COUNT(*) AS top_level_count FROM employees WHERE manager_id IS NULL;','Use IS NULL in WHERE.','Counts top-level employees.'],
+      ['Q-87','Replace NULL Manager ID With Zero','NULLs','Easy','emp','Return emp_name and mgr_id using 0 when manager_id is NULL. Row order does not matter.','Use COALESCE(manager_id, 0).','SELECT emp_name, COALESCE(manager_id, 0) AS mgr_id FROM employees;','Use COALESCE(manager_id, 0).','Converts NULLs to 0 safely.'],
+      ['Q-88','Colleagues in Same Department','Joins','Medium','emp','Return pairs (emp1, emp2) of distinct employees in the same department with emp1_id < emp2_id. Row order does not matter.','Self-join employees on dept and e1.emp_id < e2.emp_id.','SELECT e1.emp_name AS emp1, e2.emp_name AS emp2 FROM employees e1 JOIN employees e2 ON e1.dept = e2.dept AND e1.emp_id < e2.emp_id;','Use e1.emp_id < e2.emp_id to avoid duplicate pairs.','Generates unique same-dept pairs.'],
+      ['Q-89','Paid Orders With Customer Details','Joins','Easy','orders','Return order_id, customer_name, city, and amount for all paid orders. Row order does not matter.','Join orders and customers and filter status = \'paid\'.','SELECT o.order_id, c.customer_name, c.city, o.amount FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE o.status = \'paid\';','INNER JOIN on customer_id.','Detailed paid order report.'],
+      ['Q-90','Cancelled Order Customer Names','Joins','Easy','orders','Return distinct customer_name for customers who have cancelled an order. Row order does not matter.','Join customers and orders where status = \'cancelled\'.','SELECT DISTINCT c.customer_name FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = \'cancelled\';','Filter status = \'cancelled\'.','Finds customers with cancelled orders.'],
+      ['Q-91','Below Average Earners','Subqueries','Medium','emp','Return emp_name and salary for employees earning strictly less than the average salary. Row order does not matter.','Compare salary < (SELECT AVG(salary) FROM employees).','SELECT emp_name, salary FROM employees WHERE salary < (SELECT AVG(salary) FROM employees);','Use a scalar subquery for AVG(salary).','Finds below-average salaries.'],
+      ['Q-92','Orders Above Average Amount','Subqueries','Medium','orders','Return order_id and amount for orders greater than the overall average order amount. Row order does not matter.','Compare amount > (SELECT AVG(amount) FROM orders).','SELECT order_id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders);','Put SELECT AVG(amount) FROM orders in parentheses.','Filters above-average orders.'],
+      ['Q-93','Customers Who Placed Orders (IN)','Subqueries','Easy','orders','Return customer_name for customers whose id appears in the orders table. Row order does not matter.','Use WHERE customer_id IN (SELECT customer_id FROM orders).','SELECT customer_name FROM customers WHERE customer_id IN (SELECT customer_id FROM orders);','Use IN with a subquery.','Alternative to INNER JOIN.'],
+      ['Q-94','Customers Without Orders (NOT EXISTS)','Subqueries','Medium','orders','Return customer_name for customers with no matching rows in orders using NOT EXISTS. Row order does not matter.','Correlated subquery checking orders for each customer.','SELECT c.customer_name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);','NOT EXISTS handles NULLs safely.','Safe anti-join pattern.'],
+      ['Q-95','Departments Larger Than Average Dept','CTEs','Hard','emp','Return dept and emp_count for departments with more employees than the average department size. Row order does not matter.','Compute counts in a CTE, then compare to AVG(emp_count).','WITH d AS (SELECT dept, COUNT(*) AS emp_count FROM employees GROUP BY dept) SELECT dept, emp_count FROM d WHERE emp_count > (SELECT AVG(emp_count) FROM d);','Use a CTE to hold department counts first.','Two-step aggregation via CTE.'],
+      ['Q-96','Paid Spend Above Customer Average','CTEs','Hard','orders','Return customer_name and total_paid for customers spending more than the average paying customer. Row order does not matter.','Aggregate paid spend in a CTE and compare against AVG(total_paid).','WITH s AS (SELECT c.customer_name, SUM(o.amount) AS total_paid FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = \'paid\' GROUP BY c.customer_id, c.customer_name) SELECT customer_name, total_paid FROM s WHERE total_paid > (SELECT AVG(total_paid) FROM s);','Compute per-customer totals in a CTE first.','Filters above-average paying customers.'],
+      ['Q-97','Employee Count vs Company Total','CTEs','Medium','emp','Return dept, emp_count, and pct_of_company rounded to 1 decimal place. Row order does not matter.','Use a CTE or scalar subquery for total employee count.','SELECT dept, COUNT(*) AS emp_count, ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM employees), 1) AS pct_of_company FROM employees GROUP BY dept;','Multiply by 100.0 to avoid integer division.','Shows headcount share per department.'],
+      ['Q-98','Paid vs Cancelled Order Ratio','CTEs','Medium','orders','Return status, cnt, and pct_share rounded to 1 decimal place. Row order does not matter.','Group by status and divide by total order count.','SELECT status, COUNT(*) AS cnt, ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM orders), 1) AS pct_share FROM orders GROUP BY status;','Use 100.0 for floating-point division.','Percentage breakdown of order statuses.'],
+      ['Q-99','Employees in Largest Department','CTEs','Hard','emp','Return emp_name and dept for employees working in the department(s) with the most employees. Row order does not matter.','Count employees per dept in a CTE and match MAX(cnt).','WITH d AS (SELECT dept, COUNT(*) AS cnt FROM employees GROUP BY dept) SELECT emp_name, dept FROM employees WHERE dept IN (SELECT dept FROM d WHERE cnt = (SELECT MAX(cnt) FROM d));','Find the max headcount dept in a CTE.','Handles tied largest departments.'],
+      ['Q-100','Highest Value Order Details','Subqueries','Medium','orders','Return order_id, customer_id, and amount for the largest order(s). Include ties. Row order does not matter.','Filter amount = (SELECT MAX(amount) FROM orders).','SELECT order_id, customer_id, amount FROM orders WHERE amount = (SELECT MAX(amount) FROM orders);','Use a subquery with MAX(amount).','Handles ties for largest order.'],
+      ['Q-101','Dense Rank Employees by Salary','Window Functions','Medium','emp','Return emp_name, salary, and drnk using DENSE_RANK() ordered by salary DESC. Return final results ordered by drnk ASC, emp_name ASC.','Use DENSE_RANK() OVER (ORDER BY salary DESC).','SELECT emp_name, salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS drnk FROM employees ORDER BY drnk ASC, emp_name ASC;','DENSE_RANK leaves no gaps on ties.','Compact ranking by salary.',true],
+      ['Q-102','Row Number Inside Each Dept','Window Functions','Medium','emp','Return dept, emp_name, salary, and rn numbered by salary DESC, emp_id ASC within each dept. Return final results ordered by dept ASC, rn ASC.','Use ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, emp_id ASC).','SELECT dept, emp_name, salary, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, emp_id ASC) AS rn FROM employees ORDER BY dept ASC, rn ASC;','Partition by dept and order by salary DESC, emp_id ASC.','Sequential numbering inside departments.',true],
+      ['Q-103','Previous Salary in Department','Window Functions','Medium','emp','Given an employees table, return emp_id, dept, salary, and prev_salary, where prev_salary represents the salary of the preceding employee within the same department when employees are ordered by emp_id in ascending order. For the first employee in each department, prev_salary should be NULL. Return the final result ordered by dept in ascending order and then emp_id in ascending order.','Use LAG(salary) OVER (PARTITION BY dept ORDER BY emp_id ASC) to compute the previous employee salary in the same department. Add ORDER BY dept ASC, emp_id ASC to sort the final output.','SELECT emp_id, dept, salary, LAG(salary) OVER (PARTITION BY dept ORDER BY emp_id ASC) AS prev_salary FROM employees ORDER BY dept ASC, emp_id ASC;','Use LAG(salary) OVER (PARTITION BY dept ORDER BY emp_id ASC).','Window LAG looks back one row per department; final ORDER BY dept ASC, emp_id ASC orders the output.',true],
+      ['Q-104','Next Order Amount per Customer','Window Functions','Medium','orders','Return order_id, customer_id, amount, and next_amount using LEAD() partitioned by customer_id ordered by order_date ASC, order_id ASC. Return final results ordered by customer_id ASC, order_date ASC.','Use LEAD(amount) OVER (PARTITION BY customer_id ORDER BY order_date, order_id).','SELECT order_id, customer_id, amount, LEAD(amount) OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS next_amount FROM orders ORDER BY customer_id ASC, order_date ASC;','Use LEAD(amount) partitioned by customer_id.','Looks forward one order per customer.',true],
+      ['Q-105','Company Average Beside Each Row','Window Functions','Easy','emp','Return emp_name, salary, and company_avg rounded to 2 decimals on every row. Row order does not matter.','Use ROUND(AVG(salary) OVER (), 2).','SELECT emp_name, salary, ROUND(AVG(salary) OVER (), 2) AS company_avg FROM employees;','Empty OVER() applies to all rows.','Shows overall average without collapsing rows.'],
+      ['Q-106','Department Headcount Window','Window Functions','Easy','emp','Return emp_name, dept, and dept_size on every employee row. Row order does not matter.','Use COUNT(*) OVER (PARTITION BY dept).','SELECT emp_name, dept, COUNT(*) OVER (PARTITION BY dept) AS dept_size FROM employees;','Partition COUNT(*) by dept.','Adds department size to every row.'],
+      ['Q-107','Top 2 Earners per Department','Window Functions','Hard','emp','Return dept, emp_name, and salary for the top 2 earners (by DENSE_RANK) in each department. Row order does not matter.','Rank by salary DESC inside each dept and filter rnk <= 2.','WITH r AS (SELECT dept, emp_name, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk FROM employees) SELECT dept, emp_name, salary FROM r WHERE rnk <= 2;','Filter rnk <= 2 in the outer query.','Classic top-N per group query.'],
+      ['Q-108','Cumulative Order Revenue','Window Functions','Hard','orders','Return order_id, order_date, amount, and running_revenue for paid orders sorted by order_date ASC, order_id ASC.','Use SUM(amount) OVER (ORDER BY order_date, order_id).','SELECT order_id, order_date, amount, SUM(amount) OVER (ORDER BY order_date, order_id) AS running_revenue FROM orders WHERE status = \'paid\' ORDER BY order_date ASC, order_id ASC;','Filter paid orders first, then compute windowed SUM.','Tracks cumulative revenue over time.',true],
+      ['Q-109','Lowest Earner(s) per Department','Window Functions','Medium','emp','Return dept, emp_name, and salary for the lowest paid employee(s) in each department. Include ties. Row order does not matter.','Use DENSE_RANK() ordered by salary ASC and filter rnk = 1.','WITH r AS (SELECT dept, emp_name, salary, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary ASC) AS rnk FROM employees) SELECT dept, emp_name, salary FROM r WHERE rnk = 1;','Order ASC inside DENSE_RANK().','Finds minimum earner(s) per dept.'],
+      ['Q-110','Order Rank by Customer Spend','Window Functions','Medium','orders','Return order_id, customer_id, amount, and amt_rank within each customer ordered by amount DESC. Return final results ordered by customer_id ASC, amt_rank ASC.','Use RANK() OVER (PARTITION BY customer_id ORDER BY amount DESC).','SELECT order_id, customer_id, amount, RANK() OVER (PARTITION BY customer_id ORDER BY amount DESC) AS amt_rank FROM orders ORDER BY customer_id ASC, amt_rank ASC;','Partition by customer_id.','Ranks each customer\'s orders by size.',true],
+      ['Q-111','Orders in January 2025','Dates','Easy','orders','Return order_id and order_date for orders placed in January 2025. Row order does not matter.','Use LIKE \'2025-01-%\'.','SELECT order_id, order_date FROM orders WHERE order_date LIKE \'2025-01-%\';','Match the YYYY-MM prefix.','Filters January 2025 orders.'],
+      ['Q-112','Orders in March 2025','Dates','Easy','orders','Return order_id and order_date for orders placed in March 2025. Row order does not matter.','Use LIKE \'2025-03-%\'.','SELECT order_id, order_date FROM orders WHERE order_date LIKE \'2025-03-%\';','Match the YYYY-MM prefix.','Filters March 2025 orders.'],
+      ['Q-113','Earliest Order Date','Dates','Easy','orders','Return first_order_date as the earliest order_date in orders.','Use MIN(order_date).','SELECT MIN(order_date) AS first_order_date FROM orders;','ISO dates sort chronologically.','Finds the first recorded order date.'],
+      ['Q-114','Orders After Feb 1 2025','Dates','Easy','orders','Return order_id and order_date for orders placed strictly after 2025-02-01. Row order does not matter.','Use WHERE order_date > \'2025-02-01\'.','SELECT order_id, order_date FROM orders WHERE order_date > \'2025-02-01\';','Compare ISO date strings with >.','Filters orders after a cutoff date.'],
+      ['Q-115','Orders Count per Month','Dates','Medium','orders','Return month (YYYY-MM) and order_count for all orders grouped by month, ordered by month ASC.','Use substr(order_date, 1, 7) and COUNT(*).','SELECT substr(order_date, 1, 7) AS month, COUNT(*) AS order_count FROM orders GROUP BY month ORDER BY month ASC;','Extract YYYY-MM with substr().','Monthly order volume summary.',true],
+      ['Q-116','Extract Order Year','Dates','Easy','orders','Return order_id and order_year using strftime. Row order does not matter.','Use strftime(\'%Y\', order_date).','SELECT order_id, strftime(\'%Y\', order_date) AS order_year FROM orders;','Use strftime(\'%Y\', order_date).','Extracts the 4-digit year in SQLite.'],
+      ['Q-117','Debug: Avoid = NULL Comparison','Debugging','Easy','emp','Return emp_name for employees with no manager assigned (fix the broken = NULL bug). Row order does not matter.','In SQL, = NULL always evaluates to UNKNOWN. Use IS NULL.','SELECT emp_name FROM employees WHERE manager_id IS NULL;','Replace = NULL with IS NULL.','Demonstrates proper NULL checking.'],
+      ['Q-118','Debug: Use HAVING for Aggregates','Debugging','Medium','emp','Return dept and emp_count for departments with more than 1 employee (cannot use WHERE COUNT(*) > 1). Row order does not matter.','Move COUNT(*) > 1 from WHERE into HAVING.','SELECT dept, COUNT(*) AS emp_count FROM employees GROUP BY dept HAVING COUNT(*) > 1;','Aggregate filters belong in HAVING.','Fixes the classic WHERE vs HAVING error.'],
+      ['Q-119','Debug: Prevent Integer Division','Debugging','Medium','orders','Return paid_pct as the percentage of paid orders rounded to 2 decimals (avoid 0 from integer division).','Multiply by 100.0 instead of 100 before dividing.','SELECT ROUND(SUM(CASE WHEN status = \'paid\' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS paid_pct FROM orders;','Use 100.0 for floating-point division.','Computes accurate percentage share.'],
+      ['Q-120','Debug: Keep Duplicate Salaries in Total','Debugging','Easy','emp','Return total_salary as the sum of all employee salaries including duplicate salary values.','Do NOT use SUM(DISTINCT salary) because two employees can share the same pay.','SELECT SUM(salary) AS total_salary FROM employees;','Use SUM(salary) without DISTINCT.','Prevents undercounting when salaries tie.']
+    ];
+    EXTRA_QUESTIONS_80.forEach(([id, title, topic, difficulty, schema, statement, understand, solutionSql, hint, explanation, orderMatters]) => {
+      BUILTIN_QUESTIONS.push({
+        id, title, topic, difficulty, schema, statement, understand, solutionSql,
+        hints: [hint, `Check the expected columns in Case 1 and Case 2 to verify your ${topic} logic.`],
+        explanation,
+        orderMatters: !!orderMatters
+      });
+    });
+
+    function allQuestions() { return [...BUILTIN_QUESTIONS, ...(store.customQuestions || [])]; }
+    function allTopics() { return [...new Set(allQuestions().map(q => q.topic))]; }
+    function getQ(id) { return allQuestions().find(q => q.id === id) || null; }
+    function getPoints(q) { return !q ? 10 : (q.difficulty === 'Hard' ? 30 : q.difficulty === 'Medium' ? 20 : 10); }
+    function getSchema(q) {
+      if (q && q.customSetupSql) return { main: q.customSetupSql, hidden: q.customHiddenSql || null };
+      return SCHEMAS[q?.schema] || SCHEMAS.emp;
+    }
+
+    function execSql(setupSql, querySql) {
+      if (!SQL) throw new Error('SQLite engine is still loading.');
+      if (!querySql || !querySql.trim()) throw new Error('Query is empty.');
+      const db = new SQL.Database();
+      try {
+        db.run(setupSql);
+        const res = db.exec(querySql);
+        if (!res.length) return { columns: [], values: [] };
+        return res[res.length - 1];
+      } finally { db.close(); }
+    }
+
+    // --- PART 1: Type-Safe Value Normalization & Structured SQL Evaluator ---
+    function cellKey(v, tolerance = 0) {
+      if (v === null || v === undefined) return { t: 'null', v: null };
+      if (typeof v === 'number') {
+        if (!Number.isFinite(v)) return { t: 'special', v: String(v) };
+        return { t: 'num', v: v, tol: tolerance };
+      }
+      if (v instanceof Uint8Array) {
+        return { t: 'blob', v: Array.from(v).join(',') };
+      }
+      return { t: 'text', v: String(v) };
+    }
+    function cellsEqual(a, b, tolerance = 0) {
+      if (a === null || a === undefined) return b === null || b === undefined;
+      if (b === null || b === undefined) return false;
+      if (typeof a === 'number' && typeof b === 'number') {
+        if (tolerance > 0) return Math.abs(a - b) <= tolerance;
+        return a === b || Object.is(a, b);
+      }
+      if (a instanceof Uint8Array && b instanceof Uint8Array) {
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      }
+      if (typeof a === 'string' && typeof b === 'string') return a === b;
+      return false;
+    }
+    function rowSignature(row) {
+      return JSON.stringify(row.map(v => {
+        if (v === null || v === undefined) return ['null', null];
+        if (typeof v === 'number') return ['num', Object.is(v, -0) ? 0 : v];
+        if (v instanceof Uint8Array) return ['blob', Array.from(v)];
+        return ['text', String(v)];
+      }));
+    }
+    function rowsEqual(r1, r2, tolerance = 0) {
+      if (r1.length !== r2.length) return false;
+      for (let i = 0; i < r1.length; i++) {
+        if (!cellsEqual(r1[i], r2[i], tolerance)) return false;
+      }
+      return true;
+    }
+    function buildMultisetCounts(rows) {
+      const m = new Map();
+      for (const r of rows) {
+        const k = rowSignature(r);
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+      return m;
+    }
+    function compareResults(actual, expected, opts = {}) {
+      const orderMatters = typeof opts === 'boolean' ? opts : !!opts.orderMatters;
+      const checkColumnNames = typeof opts === 'object' ? !!opts.checkColumnNames : false;
+      const tolerance = typeof opts === 'object' ? (Number(opts.numericTolerance) || 0) : 0;
+
+      const aCols = actual.columns || [];
+      const eCols = expected.columns || [];
+      const aVals = actual.values || [];
+      const eVals = expected.values || [];
+
+      if (aCols.length === 0 && eCols.length > 0 && aVals.length === 0) {
+        return {
+          ok: false, code: 'EMPTY_OUTPUT',
+          reason: 'Your query executed but returned no output.',
+          diagnostics: { columnsMatched: false, columnNamesMatched: null, rowCountMatched: false, valuesMatched: null, orderMatched: null }
+        };
+      }
+      if (aCols.length !== eCols.length) {
+        return {
+          ok: false, code: 'COLUMN_COUNT_MISMATCH',
+          reason: `Expected ${eCols.length} column(s), but your query returned ${aCols.length}.`,
+          diagnostics: { columnsMatched: false, columnNamesMatched: null, rowCountMatched: null, valuesMatched: null, orderMatched: null }
+        };
+      }
+      let columnNamesMatched = true;
+      if (checkColumnNames) {
+        for (let i = 0; i < eCols.length; i++) {
+          if (String(aCols[i]).toLowerCase() !== String(eCols[i]).toLowerCase()) {
+            columnNamesMatched = false;
+            return {
+              ok: false, code: 'COLUMN_NAME_MISMATCH',
+              reason: `Expected column "${eCols[i]}" at position ${i + 1}, but received "${aCols[i]}".`,
+              diagnostics: { columnsMatched: true, columnNamesMatched: false, rowCountMatched: null, valuesMatched: null, orderMatched: null }
+            };
+          }
+        }
+      }
+
+      if (aVals.length < eVals.length) {
+        return {
+          ok: false, code: 'MISSING_ROWS',
+          reason: `Your output is missing ${eVals.length - aVals.length} expected row(s) (expected ${eVals.length}, got ${aVals.length}).`,
+          diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: false, valuesMatched: false, orderMatched: null }
+        };
+      }
+      if (aVals.length > eVals.length) {
+        return {
+          ok: false, code: 'EXTRA_ROWS',
+          reason: `Your output contains ${aVals.length - eVals.length} unexpected row(s) (expected ${eVals.length}, got ${aVals.length}).`,
+          diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: false, valuesMatched: false, orderMatched: null }
+        };
+      }
+
+      // Check multiset match (preserving duplicate frequencies)
+      const matchedExp = new Array(eVals.length).fill(false);
+      let allValuesMatchUnordered = true;
+      for (let i = 0; i < aVals.length; i++) {
+        let found = false;
+        for (let j = 0; j < eVals.length; j++) {
+          if (!matchedExp[j] && rowsEqual(aVals[i], eVals[j], tolerance)) {
+            matchedExp[j] = true;
+            found = true;
+            break;
+          }
+        }
+        if (!found) { allValuesMatchUnordered = false; break; }
+      }
+
+      if (!allValuesMatchUnordered) {
+        // Distinguish duplicate frequency mismatch vs genuine value mismatch
+        const aSig = buildMultisetCounts(aVals);
+        const eSig = buildMultisetCounts(eVals);
+        const sameUnique = aSig.size === eSig.size && [...aSig.keys()].every(k => eSig.has(k));
+        if (sameUnique) {
+          return {
+            ok: false, code: 'DUPLICATE_MISMATCH',
+            reason: 'Your output contains the correct row values, but with incorrect duplicate row counts.',
+            diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: true, valuesMatched: false, orderMatched: null }
+          };
+        }
+        return {
+          ok: false, code: 'VALUE_MISMATCH',
+          reason: 'One or more output values differ from the expected result.',
+          diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: true, valuesMatched: false, orderMatched: null }
+        };
+      }
+
+      if (orderMatters) {
+        for (let i = 0; i < aVals.length; i++) {
+          if (!rowsEqual(aVals[i], eVals[i], tolerance)) {
+            return {
+              ok: false, code: 'ORDER_MISMATCH',
+              reason: 'All expected rows are present, but their final order is incorrect. Check your ORDER BY clause.',
+              diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: true, valuesMatched: true, orderMatched: false }
+            };
+          }
+        }
+      }
+
+      return {
+        ok: true, code: 'CORRECT',
+        reason: 'Correct! Your query passed all required test cases.',
+        diagnostics: { columnsMatched: true, columnNamesMatched, rowCountMatched: true, valuesMatched: true, orderMatched: orderMatters ? true : null }
+      };
+    }
+
+    function gradeQuestion(q, userSql) {
+      if (!SQL) return { ok: false, code: 'ENGINE_ERROR', reason: 'SQLite engine is not ready yet.' };
+      if (!userSql || !userSql.trim()) return { ok: false, code: 'EMPTY_QUERY', reason: 'No query submitted. Write a SELECT query first.' };
+      const sc = getSchema(q);
+      const opts = {
+        orderMatters: !!q.orderMatters,
+        checkColumnNames: !!q.checkColumnNames,
+        numericTolerance: q.numericTolerance || 0
+      };
+      try {
+        const expected = execSql(sc.main, q.solutionSql);
+        const actual = execSql(sc.main, userSql);
+        const c1 = compareResults(actual, expected, opts);
+        if (!c1.ok) return { ...c1, caseFailed: 'Case 1', actual, expected };
+        if (sc.hidden) {
+          const hExp = execSql(sc.hidden, q.solutionSql);
+          const hAct = execSql(sc.hidden, userSql);
+          const c2 = compareResults(hAct, hExp, opts);
+          if (!c2.ok) {
+            return {
+              ...c2,
+              code: 'CASE_FAILED',
+              caseFailed: 'Case 2',
+              reason: `Passed Case 1, but failed Case 2 (edge case): ${c2.reason}`,
+              actual, expected
+            };
+          }
+        }
+        return { ...c1, actual, expected };
+      } catch (e) {
+        return { ok: false, code: 'SQL_ERROR', reason: e.message };
+      }
+    }
+
+    function renderDiagnosticsHtml(g) {
+      const d = g.diagnostics;
+      if (!d) return '';
+      const row = (label, val) => {
+        if (val === null || val === undefined) return '';
+        const cls = val ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400';
+        const icon = val ? '✓ Passed' : '✗ Failed';
+        return `<div class="flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"><span class="text-slate-600 dark:text-slate-300">${label}</span><span class="font-semibold ${cls}">${icon}</span></div>`;
+      };
+      return `<div class="my-2.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        ${row('Column count', d.columnsMatched)}
+        ${d.columnNamesMatched !== null ? row('Column names', d.columnNamesMatched) : ''}
+        ${row('Row count', d.rowCountMatched)}
+        ${row('Output values', d.valuesMatched)}
+        ${row('Row ordering', d.orderMatched)}
+      </div>`;
+    }
+
+    function renderTable(res) {
+      if (!res || !res.columns || !res.columns.length) return '<div class="text-xs text-slate-400 italic">No rows returned.</div>';
+      return `<div class="table-scroll rounded-lg border border-slate-200 dark:border-slate-700"><table class="w-full text-xs text-left border-collapse">
+        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"><tr>${res.columns.map(c => `<th class="px-3 py-2 font-semibold whitespace-nowrap border-b border-slate-200 dark:border-slate-700">${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${(res.values || []).map(r => `<tr>${r.map(v => `<td class="px-3 py-1.5 font-mono whitespace-nowrap">${v === null ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 italic text-[10px]">NULL</span>' : v === '' ? '<span class="text-slate-400 italic">&quot;&quot;</span>' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
+    }
+    function renderCaseTables(setupSql) {
+      if (!SQL) return '<div class="text-xs text-slate-400">SQLite loading...</div>';
+      const db = new SQL.Database();
+      try {
+        db.run(setupSql);
+        const tRes = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
+        const tables = tRes[0]?.values?.map(r => r[0]) || [];
+        return tables.map(name => {
+          const rows = db.exec(`SELECT * FROM "${name}" LIMIT 10;`)[0] || { columns: [], values: [] };
+          return `<div class="space-y-1"><div class="text-[11px] font-bold text-slate-600 dark:text-slate-300 font-mono">${esc(name)}</div>${renderTable(rows)}</div>`;
+        }).join('');
+      } catch (e) {
+        return `<div class="text-xs text-rose-600">${esc(e.message)}</div>`;
+      } finally { db.close(); }
+    }
+    function schemaPreviewHtml(q) {
+      try { return `<div class="space-y-2.5">${renderCaseTables(getSchema(q).main)}</div>`; }
+      catch (e) { return `<div class="text-xs text-rose-600">${esc(e.message)}</div>`; }
+    }
+    function buildShareText(a) {
+      const prof = store.profiles.find(p => p.id === store.activeProfileId) || store.profiles[0];
+      return [
+        `Debrixa SQL Test Result`,
+        `Profile: ${prof.name}`,
+        `Test: ${a.title}`,
+        `Score: ${a.score}/${a.total} (${a.pct}%)`,
+        `Points: ${a.pointsEarned ?? a.score}/${a.totalPoints ?? a.total} pts`,
+        `Time: ${fmtSec(a.timeSec)}`
+      ].join('\n');
+    }
+    function testCasesPreviewHtml(q) {
+      try {
+        const sc = getSchema(q);
+        const mainExp = execSql(sc.main, q.solutionSql);
+        let html = `
+          <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Case 1: Sample Input &amp; Expected Output</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Case 1</span>
+            </div>
+            <div class="space-y-2">${renderCaseTables(sc.main)}</div>
+            <div class="pt-1 space-y-1">
+              <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">Expected Output (Case 1)</div>
+              ${renderTable(mainExp)}
+            </div>
+          </div>`;
+        if (sc.hidden) {
+          const hidExp = execSql(sc.hidden, q.solutionSql);
+          html += `
+          <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Case 2: Edge Case Input &amp; Expected Output</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-accent-50 text-accent-700 dark:bg-accent-600/20 dark:text-accent-100">Case 2</span>
+            </div>
+            <div class="space-y-2">${renderCaseTables(sc.hidden)}</div>
+            <div class="pt-1 space-y-1">
+              <div class="text-[11px] font-bold text-accent-700 dark:text-accent-100 uppercase tracking-wider">Expected Output (Case 2)</div>
+              ${renderTable(hidExp)}
+            </div>
+          </div>`;
+        }
+        return html;
+      } catch (e) { return `<div class="text-xs text-rose-600">${esc(e.message)}</div>`; }
+    }
+
+    function isStudioUnlocked() { return window.location.hash === '#studio'; }
+    function applyChrome() {
+      document.documentElement.classList.toggle('dark', store.theme === 'dark');
+      const isDark = store.theme === 'dark';
+      const tLbl = document.getElementById('themeToggleLabel');
+      if (tLbl) tLbl.textContent = isDark ? 'Light' : 'Dark';
+      const mtLbl = document.getElementById('mobileThemeLabel');
+      if (mtLbl) mtLbl.textContent = isDark ? 'Dark' : 'Light';
+      const prof = store.profiles.find(p => p.id === store.activeProfileId) || store.profiles[0];
+      document.getElementById('profileAvatar').textContent = (prof.name || 'G')[0].toUpperCase();
+      document.getElementById('profileNameLabel').textContent = prof.name;
+      const badge = document.getElementById('engineBadge');
+      const errBanner = document.getElementById('engineErrorBanner');
+      if (badge) {
+        if (engineStatus === 'ready') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>SQLite Ready';
+        } else if (engineStatus === 'error') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>SQLite Offline';
+        }
+      }
+      if (errBanner) errBanner.classList.toggle('hidden', engineStatus !== 'error');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === ui.route || (btn.dataset.nav === 'tests' && (ui.route==='test-intro'||ui.route==='test-run')) || (btn.dataset.nav === 'practice' && ui.route==='solve');
+        btn.className = `nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition ${active ? 'bg-accent-50 dark:bg-accent-600/20 text-accent-700 dark:text-accent-100' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'}`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === ui.route || (btn.dataset.nav === 'tests' && (ui.route==='test-intro'||ui.route==='test-run')) || (btn.dataset.nav === 'practice' && ui.route==='solve');
+        btn.className = `mobile-nav-btn w-full text-left px-3.5 py-3 rounded-xl text-sm font-medium transition flex items-center gap-3 ${active ? 'bg-accent-50 dark:bg-accent-600/20 text-accent-700 dark:text-accent-100 font-semibold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+      });
+    }
+    function openMobileNav() {
+      const drawer = document.getElementById('mobileNav');
+      const backdrop = document.getElementById('mobileNavBackdrop');
+      if (!drawer || !backdrop) return;
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('-translate-x-full');
+      });
+    }
+    function closeMobileNav() {
+      const drawer = document.getElementById('mobileNav');
+      const backdrop = document.getElementById('mobileNavBackdrop');
+      if (!drawer || !backdrop) return;
+      drawer.classList.add('-translate-x-full');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => backdrop.classList.add('hidden'), 300);
+    }
+    function navigate(route) { ui.route = route; closeMobileNav(); render(); window.scrollTo({ top:0, behavior:'auto' }); }
+
+    function buildTest(title, pool, count, minutes) {
+      if (!pool.length) { toast('No questions match your selection.'); return; }
+      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(count, pool.length));
+      ui.pendingTest = { title, qIds: shuffled.map(q => q.id), minutes, topics: [...new Set(shuffled.map(q => q.topic))] };
+      navigate('test-intro');
+    }
+    function startTimerLoop() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        const at = pData().activeTest;
+        if (!at) { clearInterval(timerInterval); return; }
+        const left = Math.max(0, Math.round((at.endAt - Date.now()) / 1000));
+        const el = document.getElementById('testTimerDisplay');
+        if (el) {
+          el.textContent = fmtSec(left);
+          el.classList.toggle('text-rose-600', left <= 60);
+        }
+        if (left <= 0) finalizeTest(true);
+      }, 1000);
+    }
+    function startPendingTest() {
+      const pt = ui.pendingTest; if (!pt) return;
+      const durationSec = pt.minutes * 60;
+      const now = Date.now();
+      pData().activeTest = {
+        id: 'att-' + now.toString(36),
+        title: pt.title,
+        qIds: pt.qIds,
+        durationSec,
+        startedAt: now,
+        endAt: now + durationSec * 1000,
+        index: 0,
+        answers: {},
+        flags: []
+      };
+      saveStore();
+      ui.pendingTest = null;
+      ui.mobileTestTab = 'question';
+      startTimerLoop();
+      navigate('test-run');
+    }
+    function finalizeTest(auto = false) {
+      clearInterval(timerInterval);
+      const pd = pData(), at = pd.activeTest; if (!at) return;
+      const timeSec = Math.min(at.durationSec, Math.round((Date.now() - at.startedAt) / 1000));
+      const topicMap = {}, details = []; let score = 0, pointsEarned = 0, totalPoints = 0;
+      at.qIds.forEach(id => {
+        const q = getQ(id); if (!q) return;
+        const pts = getPoints(q);
+        totalPoints += pts;
+        const userAns = at.answers[id] || '';
+        const res = gradeQuestion(q, userAns);
+        if (res.ok) { score++; pointsEarned += pts; }
+        if (!topicMap[q.topic]) topicMap[q.topic] = { correct:0, total:0 };
+        topicMap[q.topic].total++; if (res.ok) topicMap[q.topic].correct++;
+        details.push({ id:q.id, title:q.title, topic:q.topic, difficulty:q.difficulty, points:pts, earned:res.ok?pts:0, userSql:userAns, solutionSql:q.solutionSql, ok:res.ok, code:res.code||'', reason:res.reason||'', explanation:q.explanation||'' });
+      });
+      const attempt = { id:at.id, title:at.title, date:new Date().toISOString(), score, total:details.length, pointsEarned, totalPoints, pct:details.length?Math.round((score/details.length)*100):0, timeSec, autoSubmitted:auto, qIds:at.qIds, durationMin:Math.round(at.durationSec/60), topicStats:topicMap, details };
+      pd.attempts.unshift(attempt); pd.activeTest = null; saveStore();
+      ui.reviewAttemptId = attempt.id;
+      toast(auto ? 'Time is up! Test auto-submitted.' : 'Test submitted.');
+      navigate('attempt-review');
+    }
+    function diffPill(d) {
+      const cls = d==='Easy' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : d==='Medium' ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+      return `<span class="px-2 py-0.5 rounded-md text-xs font-medium ${cls}">${esc(d)}</span>`;
+    }
+
+    function customTestFormHtml() {
+      return `
+        <form id="customTestForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
+          <h2 class="text-lg font-bold">Custom Test</h2>
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div><label for="ctDiff" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Difficulty</label>
+              <select id="ctDiff" class="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="all">Mixed (All)</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
+              </select></div>
+            <div><label for="ctCount" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Questions</label>
+              <input id="ctCount" type="number" min="1" max="30" value="6" class="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+            <div><label for="ctMins" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Minutes</label>
+              <input id="ctMins" type="number" min="2" max="120" value="15" class="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+          </div>
+          <div><span class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Topics (leave unchecked for any)</span>
+            <div class="flex flex-wrap gap-2">${allTopics().map(t => `<label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"><input type="checkbox" name="ctTopic" value="${esc(t)}" />${esc(t)}</label>`).join('')}</div></div>
+          <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold">Prepare Custom Test</button>
+        </form>`;
+    }
+
+    function viewHome() {
+      const pd = pData(), qs = allQuestions(), solvedCnt = qs.filter(q => pd.solved[q.id]).length;
+      const resumeBanner = pd.activeTest ? `
+        <div class="p-4 rounded-xl bg-accent-50 dark:bg-accent-600/15 border border-accent-200 dark:border-accent-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-accent-700 dark:text-accent-100">Test in progress: ${esc(pd.activeTest.title)}</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300">Remaining: ${fmtSec(Math.max(0, (pd.activeTest.endAt - Date.now()) / 1000))}</div>
+          </div>
+          <button data-nav="test-run" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Resume Test</button>
+        </div>` : '';
+      return `
+        <div class="space-y-6 sm:space-y-8">
+          ${resumeBanner}
+          <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-10 space-y-4 sm:space-y-5">
+            <div class="flex items-center gap-3">
+              <svg class="w-11 h-11 sm:w-12 sm:h-12 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="debrixaHeroGrad" x1="10" y1="14" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#312E81" />
+                    <stop offset="50%" stop-color="#4F46E5" />
+                    <stop offset="100%" stop-color="#8B5CF6" />
+                  </linearGradient>
+                </defs>
+                <path d="M8 18L27 10L42 15L23 23L8 18Z" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+                <path d="M11 19.5V29" class="stroke-[#0B0F3B] dark:stroke-indigo-200" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="11" cy="30.5" r="2.2" class="fill-[#0B0F3B] dark:fill-indigo-200" />
+                <path d="M18 22H31C44 22 52 29.5 52 40.5C52 51.5 44 58 31 58H18V22Z" fill="url(#debrixaHeroGrad)" />
+                <path d="M26 30L42 40.5L26 51V30Z" class="fill-white dark:fill-slate-900" />
+                <path d="M29 34.5L38 40.5L29 46.5V34.5Z" class="fill-[#6D28D9] dark:fill-indigo-400" />
+              </svg>
+              <div>
+                <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Debrixa</h1>
+                <p class="text-xs sm:text-sm font-medium tracking-wide text-accent-600 dark:text-accent-100">Explore. Practice. Grow.</p>
+              </div>
+            </div>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">Explore curated questions, timed assessments, practical challenges and detailed explanations across multiple topics — all in one place.</p>
+            <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1">
+              <button data-nav="tests" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Start a Timed Test</button>
+              <button data-nav="practice" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Practice Questions (${solvedCnt}/${qs.length})</button>
+            </div>
+          </section>
+          <section class="grid sm:grid-cols-3 gap-3 sm:gap-4">
+            ${TEST_PRESETS.map(p => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">${diffPill(p.difficulty)}<span class="text-xs text-slate-500">${p.count} Qs · ${p.minutes} min</span></div>
+                  <h2 class="text-base font-bold">${esc(p.title)}</h2>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">${esc(p.desc)}</p>
+                </div>
+                <button data-preset="${p.id}" type="button" class="w-full min-h-[42px] py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:opacity-90">Take Test</button>
+              </div>`).join('')}
+          </section>
+          ${customTestFormHtml()}
+        </div>`;
+    }
+
+    function viewTests() {
+      const pd = pData();
+      const resumeBanner = pd.activeTest ? `
+        <div class="p-4 rounded-xl bg-accent-50 dark:bg-accent-600/15 border border-accent-200 dark:border-accent-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-accent-700 dark:text-accent-100">Active test: ${esc(pd.activeTest.title)}</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300">Remaining: ${fmtSec(Math.max(0, (pd.activeTest.endAt - Date.now()) / 1000))}</div>
+          </div>
+          <button data-nav="test-run" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Resume Test</button>
+        </div>` : '';
+      return `
+        <div class="space-y-6">
+          <div><h1 class="text-xl sm:text-2xl font-bold tracking-tight">Timed SQL Tests</h1><p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Choose a preset assessment or build a custom timed test.</p></div>
+          ${resumeBanner}
+          <section class="grid sm:grid-cols-3 gap-3 sm:gap-4">
+            ${TEST_PRESETS.map(p => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">${diffPill(p.difficulty)}<span class="text-xs text-slate-500">${p.count} Qs · ${p.minutes} min</span></div>
+                  <h2 class="text-base font-bold">${esc(p.title)}</h2>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">${esc(p.desc)}</p>
+                </div>
+                <button data-preset="${p.id}" type="button" class="w-full min-h-[42px] py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold hover:opacity-90">Take Test</button>
+              </div>`).join('')}
+          </section>
+          ${customTestFormHtml()}
+        </div>`;
+    }
+
+    function viewTestIntro() {
+      const pt = ui.pendingTest; if (!pt) return viewTests();
+      const totalPts = pt.qIds.reduce((sum, id) => sum + getPoints(getQ(id)), 0);
+      return `
+        <div class="max-w-xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 space-y-5">
+          <button data-nav="tests" type="button" class="text-xs font-semibold text-slate-500 hover:text-accent-600">← Back to Tests</button>
+          <h1 class="text-xl sm:text-2xl font-bold">${esc(pt.title)}</h1>
+          <div class="grid grid-cols-3 gap-3 text-sm">
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800"><div class="text-xs text-slate-500">Questions</div><div class="font-bold">${pt.qIds.length}</div></div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800"><div class="text-xs text-slate-500">Total Points</div><div class="font-bold">${totalPts} pts</div></div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800"><div class="text-xs text-slate-500">Duration</div><div class="font-bold">${pt.minutes} min</div></div>
+          </div>
+          <div class="text-sm"><span class="font-semibold">Topics:</span> ${pt.topics.map(esc).join(', ')}</div>
+          <ul class="list-disc pl-5 text-sm text-slate-600 dark:text-slate-300 space-y-1">
+            <li>Use <strong>Run</strong> to test your query against the sample schema.</li>
+            <li>Use <strong>Run &amp; Check</strong> to validate against both sample and edge-case datasets.</li>
+            <li>Progress autosaves; use <strong>← Pause</strong> or refresh to resume later.</li>
+            <li>The test auto-submits when the timer reaches 00:00.</li>
+          </ul>
+          <button id="beginTestBtn" type="button" class="w-full min-h-[46px] py-2.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Begin Test</button>
+        </div>`;
+    }
+
+    function viewTestRun() {
+      const at = pData().activeTest; if (!at) return viewTests();
+      const qId = at.qIds[at.index], q = getQ(qId); if (!q) return viewTests();
+      const left = Math.max(0, Math.round((at.endAt - Date.now()) / 1000));
+      const ans = at.answers[q.id] || '', flagged = (at.flags || []).includes(q.id), t = ui.mobileTestTab;
+      return `
+        <div class="space-y-3 sm:space-y-4">
+          <div class="sticky top-14 sm:top-16 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="testBackBtn" type="button" class="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">← Pause</button>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold truncate">${esc(at.title)}</div>
+                <div class="text-[11px] sm:text-xs text-slate-500">Q ${at.index+1} of ${at.qIds.length}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="testTimerDisplay" class="font-mono text-sm sm:text-base font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 ${left<=60?'text-rose-600':''}">${fmtSec(left)}</span>
+              <button id="submitTestPromptBtn" type="button" class="min-h-[36px] px-3 sm:px-4 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-xs sm:text-sm font-semibold">Submit</button>
+            </div>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
+            ${at.qIds.map((id, i) => {
+              const has = (at.answers[id] || '').trim().length > 0, flg = (at.flags || []).includes(id), cur = i === at.index;
+              return `<button data-tq-jump="${i}" type="button" class="shrink-0 w-9 h-9 rounded-lg text-xs font-bold border transition ${cur?'border-accent-600 ring-2 ring-accent-500/30':'border-slate-200 dark:border-slate-700'} ${flg?'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-200':has?'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200':'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400'}">${i+1}</button>`;
+            }).join('')}
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 lg:hidden">
+            ${['question','schema','editor','result'].map(tab => `<button data-mtab="${tab}" type="button" class="min-h-[40px] rounded-lg text-xs font-semibold capitalize ${t===tab?'bg-white dark:bg-slate-900 text-accent-600 shadow-xs':'text-slate-600 dark:text-slate-400'}">${tab}</button>`).join('')}
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 min-w-0 space-y-4 ${t==='question'||t==='schema'?'':'hidden lg:block'}">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3 ${t==='schema'?'hidden lg:block':''}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">${diffPill(q.difficulty)}<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-accent-50 text-accent-700 dark:bg-accent-600/20 dark:text-accent-100">${getPoints(q)} pts</span><span class="text-xs text-slate-500">${esc(q.topic)}</span></div>
+                  <button id="flagQBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-lg border text-xs font-medium ${flagged?'bg-amber-100 border-amber-400 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200':'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${flagged?'Flagged':'Flag'}</button>
+                </div>
+                <h2 class="text-base sm:text-lg font-bold">${esc(q.title)}</h2>
+                <p class="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line">${esc(q.statement)}</p>
+                ${q.understand ? `<details class="rounded-lg border border-accent-200 dark:border-accent-500/30 bg-accent-50/60 dark:bg-accent-600/10 p-3 text-xs"><summary class="font-semibold text-accent-700 dark:text-accent-100 cursor-pointer">Understand the Problem in Detail</summary><p class="mt-2 text-slate-700 dark:text-slate-300 leading-relaxed">${esc(q.understand)}</p></details>` : ''}
+                <p class="text-xs text-slate-500">${q.orderMatters?'Row order matters for this question.':'Row order does not matter for this question.'}</p>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3 ${t==='question'?'hidden lg:block':''}">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Schema &amp; Sample Rows</h3>
+                ${schemaPreviewHtml(q)}
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 min-w-0 space-y-4 ${t==='editor'||t==='result'?'':'hidden lg:block'}">
+              <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden ${t==='result'?'hidden lg:block':''}">
+                <div class="px-4 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                  <span class="font-mono">SQLite Editor</span>
+                  <span class="hidden sm:inline">Ctrl/Cmd+Enter to run</span>
+                </div>
+                <textarea id="testSqlEditor" rows="8" spellcheck="false" placeholder="Write your SELECT query..." class="w-full p-3.5 sm:p-4 bg-transparent text-slate-100 font-mono text-sm outline-none resize-y">${esc(ans)}</textarea>
+                <div class="px-3 sm:px-4 py-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-2">
+                    <button id="testRunBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-slate-200 hover:bg-white text-slate-900 text-sm font-semibold">Run</button>
+                    <button id="testCheckBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Run &amp; Check</button>
+                    <button id="testSaveBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Save</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <button id="testPrevBtn" type="button" class="min-h-[40px] px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white text-xs font-semibold disabled:opacity-40" ${at.index===0?'disabled':''}>Prev</button>
+                    <button id="testNextBtn" type="button" class="min-h-[40px] px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white text-xs font-semibold disabled:opacity-40" ${at.index===at.qIds.length-1?'disabled':''}>Next</button>
+                  </div>
+                </div>
+              </div>
+              <div id="testRunOutput" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm text-slate-500 ${t==='editor'?'hidden lg:block':''}">
+                Tap <strong>Run</strong> to preview your query output, or <strong>Run &amp; Check</strong> to verify if it passes.
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function filterPracticeItems() {
+      const pd = pData(), f = ui.practiceFilter, q = (f.search || '').trim().toLowerCase();
+      return allQuestions().filter(item => {
+        if (f.topic !== 'all' && item.topic !== f.topic) return false;
+        if (f.diff !== 'all' && item.difficulty !== f.diff) return false;
+        if (f.status === 'solved' && !pd.solved[item.id]) return false;
+        if (f.status === 'saved' && !pd.bookmarks.includes(item.id)) return false;
+        if (f.status === 'revision' && !pd.revisions.includes(item.id)) return false;
+        if (q && !(item.title || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+    function renderPracticeRows() {
+      const pd = pData(), items = filterPracticeItems();
+      if (!items.length) return `<div class="py-10 text-center text-sm text-slate-500">No questions match your search or filters.</div>`;
+      return items.map((item, idx) => {
+        const solved = !!pd.solved[item.id];
+        const label = /^\d+\./.test(item.title) ? item.title : `${idx + 1}. ${item.title}`;
+        return `
+          <button data-solve-id="${esc(item.id)}" type="button" class="w-full px-3 sm:px-4 py-3.5 flex items-center gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${solved ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span class="text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-100 truncate">${esc(label)}</span>
+          </button>`;
+      }).join('');
+    }
+    function viewPractice() {
+      const f = ui.practiceFilter, pd = pData(), total = allQuestions().length;
+      const solvedCnt = allQuestions().filter(q => pd.solved[q.id]).length;
+      const pct = total ? Math.round((solvedCnt * 100) / total) : 0;
+      const activeFilters = (f.topic !== 'all' ? 1 : 0) + (f.diff !== 'all' ? 1 : 0) + (f.status !== 'all' ? 1 : 0);
+      return `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <div class="flex items-center gap-3">
+            <button data-nav="home" type="button" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Back">←</button>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Practice</h1>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-2xl font-bold tracking-tight">${pct} %</span>
+              <span class="text-xs font-medium text-slate-500">${solvedCnt} / ${total}</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full bg-accent-600 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+              <input id="pSearchInput" type="search" value="${esc(f.search)}" placeholder="Search anything..." class="w-full h-11 pl-10 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:border-accent-600 outline-none" />
+            </div>
+            <button id="pFilterToggleBtn" type="button" class="relative w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center transition ${ui.practiceFilterOpen || activeFilters ? 'border-accent-600 bg-accent-50 text-accent-700 dark:bg-accent-600/20 dark:text-accent-100' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'}" aria-label="Filter questions">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+              ${activeFilters ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent-600 text-white text-[10px] font-bold flex items-center justify-center">${activeFilters}</span>` : ''}
+            </button>
+            <button id="pShuffleBtn" type="button" class="w-11 h-11 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-accent-600 flex items-center justify-center transition" aria-label="Open random question" title="Random question">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+          </div>
+          <div id="pFilterPanel" class="${ui.practiceFilterOpen ? '' : 'hidden'} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="pTopicSel" class="block text-xs font-semibold text-slate-500 mb-1">Topic</label>
+              <select id="pTopicSel" class="w-full h-10 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"><option value="all">All Topics</option>${allTopics().map(t => `<option value="${esc(t)}" ${f.topic===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+            </div>
+            <div>
+              <label for="pDiffSel" class="block text-xs font-semibold text-slate-500 mb-1">Difficulty</label>
+              <select id="pDiffSel" class="w-full h-10 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"><option value="all">All Difficulties</option><option value="Easy" ${f.diff==='Easy'?'selected':''}>Easy</option><option value="Medium" ${f.diff==='Medium'?'selected':''}>Medium</option><option value="Hard" ${f.diff==='Hard'?'selected':''}>Hard</option></select>
+            </div>
+            <div>
+              <label for="pStatusSel" class="block text-xs font-semibold text-slate-500 mb-1">Status</label>
+              <select id="pStatusSel" class="w-full h-10 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"><option value="all" ${f.status==='all'?'selected':''}>All Status</option><option value="solved" ${f.status==='solved'?'selected':''}>Solved</option><option value="saved" ${f.status==='saved'?'selected':''}>Saved</option><option value="revision" ${f.status==='revision'?'selected':''}>Revision</option></select>
+            </div>
+          </div>
+          <div id="practiceList" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            ${renderPracticeRows()}
+          </div>
+        </div>`;
+    }
+
+    function viewSolve() {
+      const q = getQ(ui.activeQId) || allQuestions()[0], pd = pData();
+      const draft = pd.drafts[q.id] ?? '', note = pd.notes[q.id] ?? '';
+      const revealed = ui.hintLevel[q.id] || 0, hints = q.hints || [], t = ui.mobileSolveTab;
+      const attemptCount = pd.attemptsByQ[q.id] || 0;
+      const hintsUnlocked = attemptCount >= 2;
+      const tabs = [
+        { id: 'question', label: 'Question' },
+        { id: 'cases', label: 'Cases' },
+        { id: 'editor', label: 'Editor' },
+        { id: 'result', label: 'Result' }
+      ];
+      return `
+        <div class="space-y-3 sm:space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button data-nav="practice" type="button" class="text-sm font-medium text-slate-500 hover:text-accent-600">← Back to Practice</button>
+            <div class="flex gap-2">
+              <button data-rev-id="${esc(q.id)}" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${pd.revisions.includes(q.id)?'bg-amber-50 border-amber-300 text-amber-800':'border-slate-200 dark:border-slate-700'}">${pd.revisions.includes(q.id)?'In Revision':'Revision'}</button>
+              <button data-bm-id="${esc(q.id)}" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold ${pd.bookmarks.includes(q.id)?'bg-accent-50 border-accent-300 text-accent-700':'border-slate-200 dark:border-slate-700'}">${pd.bookmarks.includes(q.id)?'Saved':'Save'}</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 lg:hidden">
+            ${tabs.map(tab => `<button data-stab="${tab.id}" type="button" class="min-h-[40px] rounded-lg text-xs font-semibold ${t===tab.id?'bg-white dark:bg-slate-900 text-accent-600 shadow-xs':'text-slate-600 dark:text-slate-400'}">${tab.label}</button>`).join('')}
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-4 sm:gap-5">
+            <div class="lg:col-span-5 min-w-0 space-y-4 ${t==='question'||t==='cases'?'':'hidden lg:block'}">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4 ${t==='cases'?'hidden lg:block':''}">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${diffPill(q.difficulty)}
+                  <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-accent-50 text-accent-700 dark:bg-accent-600/20 dark:text-accent-100">${getPoints(q)} pts</span>
+                  <span class="text-xs text-slate-500">${esc(q.topic)}</span>
+                </div>
+                <div class="space-y-1.5">
+                  <h1 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${esc(q.title)}</h1>
+                  <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">${esc(q.statement)}</p>
+                </div>
+                <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Table Information</h2>
+                  ${schemaPreviewHtml(q)}
+                </div>
+                <details class="rounded-xl border border-accent-200 dark:border-accent-500/30 bg-accent-50/60 dark:bg-accent-600/10 p-3.5 text-xs group">
+                  <summary class="font-bold text-accent-700 dark:text-accent-100 cursor-pointer flex items-center justify-between list-none">
+                    <span>Understand the Problem</span>
+                    <span class="text-[11px] font-medium opacity-75">Tap to expand</span>
+                  </summary>
+                  <div class="mt-3 space-y-2 text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p><strong>Detailed Explanation:</strong> ${esc(q.understand || q.explanation || 'Identify which table(s) hold the required columns, apply the filter conditions before or after grouping as needed, and return the exact requested output columns.')}</p>
+                    <p><strong>What to keep in mind:</strong> ${q.orderMatters ? 'Row order matters — include an explicit ORDER BY clause.' : 'Row order does not matter, so focus on returning the exact matching rows and columns.'} Duplicate rows are checked accurately against both Case 1 and Case 2.</p>
+                    <p class="font-semibold text-accent-700 dark:text-accent-200 pt-1">Now give it a try in the Editor tab!</p>
+                  </div>
+                </details>
+                <p class="text-xs text-slate-500">${attemptCount > 0 ? `Attempts made: ${attemptCount}. ` : ''}${hintsUnlocked ? 'Hints are unlocked in the Editor tab.' : 'Make 2 submit attempts to unlock progressive hints.'}</p>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3 ${t==='question'?'hidden lg:block':''}">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Cases &amp; Expected Output</h2>
+                <div class="space-y-3">${testCasesPreviewHtml(q)}</div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-2 ${t==='cases'?'hidden lg:block':''}">
+                <label for="solveNotes" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Personal Notes</label>
+                <textarea id="solveNotes" rows="3" placeholder="Write notes or takeaways..." class="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">${esc(note)}</textarea>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 min-w-0 space-y-4 ${t==='editor'||t==='result'?'':'hidden lg:block'}">
+              <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden ${t==='result'?'hidden lg:block':''}">
+                <div class="px-4 py-2 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                  <span class="font-mono">SQLite Editor</span>
+                  <span class="hidden sm:inline">Ctrl/Cmd+Enter to run</span>
+                </div>
+                <textarea id="solveSqlEditor" rows="9" spellcheck="false" placeholder="Write your SELECT query..." class="w-full p-3.5 sm:p-4 bg-transparent text-slate-100 font-mono text-sm outline-none resize-y">${esc(draft)}</textarea>
+                <div class="px-3 sm:px-4 py-3 border-t border-slate-800 flex flex-wrap gap-2">
+                  <button id="solveRunBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-slate-200 hover:bg-white text-slate-900 text-sm font-semibold">Run</button>
+                  <button id="solveSubmitBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Submit</button>
+                  <button id="solveHintBtn" type="button" class="min-h-[40px] px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-sm font-medium disabled:opacity-40" ${(!hintsUnlocked || revealed>=hints.length)?'disabled':''}>${hintsUnlocked ? `Hint (${Math.min(revealed,hints.length)}/${hints.length})` : `Hint locked (${attemptCount}/2 attempts)`}</button>
+                  <button id="solveSolBtn" type="button" class="min-h-[40px] px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">Solution</button>
+                </div>
+              </div>
+              <div id="solveHintBox" class="${revealed>0?'':'hidden'} space-y-2 ${t==='result'?'hidden lg:block':''}">
+                ${hints.slice(0, revealed).map((h, i) => `<div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-sm text-amber-900 dark:text-amber-200"><strong>Hint ${i+1}:</strong> ${esc(h)}</div>`).join('')}
+              </div>
+              <div id="solveOutput" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm text-slate-500 ${t==='editor'?'hidden lg:block':''}">Run or submit your query to see results.</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function viewGuides() {
+      const g = BUILTIN_GUIDES.find(x => x.id === ui.selectedGuideId) || BUILTIN_GUIDES[0];
+      return `
+        <div class="grid md:grid-cols-12 gap-5 sm:gap-6 min-w-0">
+          <aside class="md:col-span-4 min-w-0 space-y-2">
+            <h1 class="text-xl font-bold mb-3">SQL Guides</h1>
+            ${BUILTIN_GUIDES.map(item => `<button data-guide-id="${item.id}" type="button" class="w-full text-left p-4 rounded-xl border transition ${item.id===g.id?'bg-accent-50 dark:bg-accent-600/15 border-accent-300 dark:border-accent-500/40':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}"><div class="font-semibold text-sm">${esc(item.title)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(item.readingTime)}</div></button>`).join('')}
+          </aside>
+          <article class="md:col-span-8 min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-8 prose-guide">
+            <div class="text-xs text-slate-500 mb-2">${esc(g.readingTime)}</div>
+            <h2 class="!mt-0">${esc(g.title)}</h2>${g.body}
+          </article>
+        </div>`;
+    }
+
+    function viewResults() {
+      const attempts = pData().attempts || [];
+      return `
+        <div class="space-y-5 sm:space-y-6">
+          <div class="flex items-center justify-between gap-2">
+            <div><h1 class="text-xl sm:text-2xl font-bold tracking-tight">My Results</h1><p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Attempt history for the active local profile.</p></div>
+            <button data-nav="tests" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-accent-600 text-white text-sm font-semibold shrink-0">New Test</button>
+          </div>
+          ${!attempts.length ? `<div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-8 sm:p-10 text-center space-y-3"><p class="text-sm text-slate-600 dark:text-slate-400">You have not completed any timed tests yet.</p><button data-nav="tests" type="button" class="px-4 py-2.5 rounded-lg bg-accent-600 text-white text-sm font-semibold">Take Your First Test</button></div>` : `<div class="space-y-3">${attempts.map(a => `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div><div class="font-bold">${esc(a.title)}</div><div class="text-xs text-slate-500">${new Date(a.date).toLocaleString()} · Time: ${fmtSec(a.timeSec)}${a.autoSubmitted?' (auto-submitted)':''}</div></div>
+              <div class="flex items-center justify-between sm:justify-end gap-3">
+                <span class="font-mono font-bold text-base ${a.pct>=70?'text-emerald-600':'text-amber-600'}">${a.pointsEarned??a.score}/${a.totalPoints??a.total} pts · ${a.pct}%</span>
+                <button data-review-id="${esc(a.id)}" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-accent-600">Review</button>
+              </div>
+            </div>`).join('')}</div>`}
+        </div>`;
+    }
+
+    function viewAttemptReview() {
+      const a = pData().attempts.find(x => x.id === ui.reviewAttemptId) || pData().attempts[0];
+      if (!a) return viewResults();
+      const topics = Object.entries(a.topicStats || {});
+      const weak = topics.filter(([, s]) => (s.correct / s.total) < 0.7).map(([t]) => t);
+      return `
+        <div class="space-y-5 sm:space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button data-nav="results" type="button" class="text-sm font-medium text-slate-500 hover:text-accent-600">← All Results</button>
+            <div class="flex flex-wrap gap-2">
+              <button id="copyResultBtn" type="button" class="min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Copy Result</button>
+              <a href="https://wa.me/?text=${encodeURIComponent(buildShareText(a))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Share on WhatsApp</a>
+              <button id="retakeAttemptBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-accent-600 text-white text-sm font-semibold">Retake Test</button>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div><div class="text-xs text-slate-500">Score</div><div class="text-xl sm:text-2xl font-bold">${a.score}/${a.total} (${a.pct}%)</div></div>
+            <div><div class="text-xs text-slate-500">Points</div><div class="text-xl sm:text-2xl font-bold text-accent-600 dark:text-accent-100">${a.pointsEarned??a.score}/${a.totalPoints??a.total}</div></div>
+            <div><div class="text-xs text-slate-500">Time Taken</div><div class="text-xl sm:text-2xl font-bold font-mono">${fmtSec(a.timeSec)}</div></div>
+            <div><div class="text-xs text-slate-500">Weak Topics (&lt;70%)</div><div class="text-sm font-semibold mt-1">${weak.length?weak.map(esc).join(', '):'None!'}</div></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-2">
+            <h2 class="text-sm font-bold">Topic-wise Accuracy</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${topics.map(([t, s]) => `<div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 flex justify-between text-sm"><span>${esc(t)}</span><span class="font-mono font-semibold">${s.correct}/${s.total}</span></div>`).join('')}</div>
+          </div>
+          <div class="space-y-4">${a.details.map((d, i) => `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-sm">${i+1}. ${esc(d.title)} <span class="text-xs font-normal text-slate-500">(${esc(d.topic)})</span></div>
+                <span class="shrink-0 px-2 py-0.5 rounded-md text-xs font-semibold ${d.ok?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-700'}">${d.ok?'Correct':'Incorrect'}${d.points?` · ${d.earned??0}/${d.points} pts`:''}</span>
+              </div>
+              ${d.reason&&!d.ok?`<div class="text-xs text-rose-600">${esc(d.reason)}</div>`:''}
+              <div class="grid md:grid-cols-2 gap-3 text-xs">
+                <div><div class="font-semibold mb-1 text-slate-500">Your Query</div><pre class="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono overflow-x-auto">${esc(d.userSql||'-- No answer')}</pre></div>
+                <div><div class="font-semibold mb-1 text-slate-500">Reference Solution</div><pre class="p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono overflow-x-auto">${esc(d.solutionSql)}</pre></div>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300"><strong>Explanation:</strong> ${esc(d.explanation)}</p>
+            </div>`).join('')}</div>
+        </div>`;
+    }
+
+    function viewStudio() {
+      if (!isStudioUnlocked()) return `<div class="p-8 text-center text-sm text-slate-500">Open this page with <code>#studio</code> in the URL to manage custom questions.</div>`;
+      return `
+        <div class="max-w-2xl mx-auto space-y-5">
+          <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-sm text-amber-900 dark:text-amber-200">
+            <strong>Notice:</strong> Opening <code>#studio</code> is a convenience toggle only — it is <strong>not</strong> access control or authentication. Custom questions are saved locally in this browser.
+          </div>
+          <form id="studioForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4">
+            <h1 class="text-xl font-bold">Add Custom SQL Question</h1>
+            <input id="cqTitle" required placeholder="Question title" class="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <div class="grid sm:grid-cols-2 gap-3">
+              <input id="cqTopic" required placeholder="Topic (e.g. CTEs)" class="h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <select id="cqDiff" class="h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select>
+            </div>
+            <textarea id="cqStmt" required rows="2" placeholder="Problem statement" class="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+            <textarea id="cqSetup" required rows="3" placeholder="Main schema & INSERT SQL" class="w-full p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-xs"></textarea>
+            <textarea id="cqHidden" rows="2" placeholder="Optional hidden dataset SQL (same table names)" class="w-full p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-xs"></textarea>
+            <textarea id="cqSol" required rows="2" placeholder="Reference SELECT query" class="w-full p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs"></textarea>
+            <div class="flex flex-wrap gap-4 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="cqOrder" type="checkbox" /> Row order matters</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="cqCheckCols" type="checkbox" /> Check exact column names</label>
+            </div>
+            <input id="cqExp" placeholder="Explanation" class="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-accent-600 text-white text-sm font-semibold">Save Custom Question</button>
+          </form>
+        </div>`;
+    }
+
+    function render() {
+      applyChrome();
+      const view = document.getElementById('mainView'); if (!view) return;
+      if (isStudioUnlocked() && ui.route === 'studio') { view.innerHTML = viewStudio(); bindEvents(); return; }
+      switch (ui.route) {
+        case 'home': view.innerHTML = viewHome(); break;
+        case 'tests': view.innerHTML = viewTests(); break;
+        case 'test-intro': view.innerHTML = viewTestIntro(); break;
+        case 'test-run': view.innerHTML = viewTestRun(); break;
+        case 'practice': view.innerHTML = viewPractice(); break;
+        case 'solve': view.innerHTML = viewSolve(); break;
+        case 'guides': view.innerHTML = viewGuides(); break;
+        case 'results': view.innerHTML = viewResults(); break;
+        case 'attempt-review': view.innerHTML = viewAttemptReview(); break;
+        case 'studio': view.innerHTML = viewStudio(); break;
+        default: view.innerHTML = viewHome();
+      }
+      bindEvents();
+    }
+
+    function bindPracticeRowActions() {
+      document.querySelectorAll('[data-solve-id]').forEach(b => b.addEventListener('click', () => {
+        ui.activeQId = b.dataset.solveId; ui.mobileSolveTab = 'question'; navigate('solve');
+      }));
+      document.querySelectorAll('[data-bm-id]').forEach(b => b.addEventListener('click', () => {
+        const pd = pData(), id = b.dataset.bmId;
+        pd.bookmarks = pd.bookmarks.includes(id) ? pd.bookmarks.filter(x => x !== id) : [...pd.bookmarks, id];
+        saveStore(); toast(pd.bookmarks.includes(id) ? 'Saved question.' : 'Removed from saved.');
+        if (ui.route === 'practice') { const l = document.getElementById('practiceList'); if (l) l.innerHTML = renderPracticeRows(); bindPracticeRowActions(); } else render();
+      }));
+      document.querySelectorAll('[data-rev-id]').forEach(b => b.addEventListener('click', () => {
+        const pd = pData(), id = b.dataset.revId;
+        pd.revisions = pd.revisions.includes(id) ? pd.revisions.filter(x => x !== id) : [...pd.revisions, id];
+        saveStore(); toast(pd.revisions.includes(id) ? 'Added to Revision.' : 'Removed from Revision.');
+        if (ui.route === 'practice') { const l = document.getElementById('practiceList'); if (l) l.innerHTML = renderPracticeRows(); bindPracticeRowActions(); } else render();
+      }));
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.nav)));
+      document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+        const p = TEST_PRESETS.find(x => x.id === b.dataset.preset); if (!p) return;
+        buildTest(p.title, allQuestions().filter(q => q.difficulty === p.difficulty), p.count, p.minutes);
+      }));
+      document.getElementById('customTestForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const diff = document.getElementById('ctDiff').value;
+        const count = Math.max(1, Number(document.getElementById('ctCount').value) || 6);
+        const mins = Math.max(2, Number(document.getElementById('ctMins').value) || 15);
+        const topics = [...document.querySelectorAll('input[name="ctTopic"]:checked')].map(el => el.value);
+        buildTest('Custom SQL Test', allQuestions().filter(q => (diff==='all'||q.difficulty===diff) && (!topics.length||topics.includes(q.topic))), count, mins);
+      });
+      document.getElementById('beginTestBtn')?.addEventListener('click', startPendingTest);
+
+      const at = pData().activeTest;
+      if (ui.route === 'test-run' && at) {
+        const qId = at.qIds[at.index], q = getQ(qId), editor = document.getElementById('testSqlEditor');
+        const saveAns = () => { if (editor) { at.answers[qId] = editor.value; saveStore(); } };
+        editor?.addEventListener('input', saveAns);
+        editor?.addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key==='Enter') { e.preventDefault(); document.getElementById('testRunBtn')?.click(); } });
+        document.getElementById('testBackBtn')?.addEventListener('click', () => { saveAns(); toast('Progress saved. You can resume from Tests or Home.'); navigate('tests'); });
+        document.getElementById('testSaveBtn')?.addEventListener('click', () => { saveAns(); toast('Answer saved.'); render(); });
+        document.getElementById('testRunBtn')?.addEventListener('click', () => {
+          saveAns();
+          const sql = editor.value;
+          let html = '';
+          try {
+            const res = execSql(getSchema(q).main, sql);
+            html = `<div class="text-xs font-semibold text-slate-500 mb-2">Query Output (${(res.values||[]).length} row(s))</div>${renderTable(res)}`;
+          } catch (err) { html = `<div class="text-sm font-mono text-rose-600">${esc(err.message)}</div>`; }
+          if (window.innerWidth < 1024) { ui.mobileTestTab = 'result'; render(); }
+          const out = document.getElementById('testRunOutput'); if (out) out.innerHTML = html;
+        });
+        document.getElementById('testCheckBtn')?.addEventListener('click', () => {
+          saveAns();
+          const g = gradeQuestion(q, editor.value);
+          let html = '';
+          if (g.ok) {
+            html = `<div class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">Passed! Matched Case 1 and Case 2 datasets.</div>${renderDiagnosticsHtml(g)}${renderTable(g.actual)}`;
+          } else {
+            const heading = g.code === 'ORDER_MISMATCH' ? 'Almost Correct — Row Order Mismatch' : 'Not Passing';
+            html = `<div class="font-bold ${g.code==='ORDER_MISMATCH'?'text-amber-700 dark:text-amber-300':'text-rose-600'} mb-1">${heading}</div>
+              <div class="text-xs text-slate-700 dark:text-slate-300">${esc(g.reason)}</div>
+              ${renderDiagnosticsHtml(g)}` + (g.actual ? `<div class="grid sm:grid-cols-2 gap-3 mt-2"><div><div class="text-xs font-semibold mb-1">Your Output</div>${renderTable(g.actual)}</div><div><div class="text-xs font-semibold mb-1">Expected Output</div>${renderTable(g.expected)}</div></div>` : '');
+          }
+          if (window.innerWidth < 1024) { ui.mobileTestTab = 'result'; render(); }
+          const out = document.getElementById('testRunOutput'); if (out) out.innerHTML = html;
+        });
+        document.getElementById('flagQBtn')?.addEventListener('click', () => {
+          saveAns();
+          at.flags = at.flags || [];
+          at.flags = at.flags.includes(qId) ? at.flags.filter(x => x !== qId) : [...at.flags, qId];
+          saveStore(); render();
+        });
+        document.getElementById('testPrevBtn')?.addEventListener('click', () => {
+          saveAns(); if (at.index > 0) { at.index--; saveStore(); ui.mobileTestTab = 'question'; render(); }
+        });
+        document.getElementById('testNextBtn')?.addEventListener('click', () => {
+          saveAns(); if (at.index < at.qIds.length - 1) { at.index++; saveStore(); ui.mobileTestTab = 'question'; render(); }
+        });
+        document.querySelectorAll('[data-tq-jump]').forEach(b => b.addEventListener('click', () => {
+          saveAns(); at.index = Number(b.dataset.tqJump); saveStore(); ui.mobileTestTab = 'question'; render();
+        }));
+        document.querySelectorAll('[data-mtab]').forEach(b => b.addEventListener('click', () => {
+          saveAns(); ui.mobileTestTab = b.dataset.mtab; render();
+        }));
+        document.getElementById('submitTestPromptBtn')?.addEventListener('click', () => {
+          saveAns();
+          const unanswered = at.qIds.filter(id => !(at.answers[id] || '').trim()).length;
+          document.getElementById('confirmBody').textContent = unanswered
+            ? `You have ${unanswered} unanswered question(s). Are you sure you want to submit now?`
+            : 'All questions have been answered. Submit your test now?';
+          document.getElementById('confirmModal').classList.remove('hidden');
+        });
+      }
+
+      document.getElementById('pSearchInput')?.addEventListener('input', e => {
+        ui.practiceFilter.search = e.target.value;
+        const listEl = document.getElementById('practiceList');
+        if (listEl) listEl.innerHTML = renderPracticeRows();
+        bindPracticeRowActions();
+      });
+      document.getElementById('pFilterToggleBtn')?.addEventListener('click', () => {
+        ui.practiceFilterOpen = !ui.practiceFilterOpen;
+        render();
+      });
+      document.getElementById('pShuffleBtn')?.addEventListener('click', () => {
+        const items = filterPracticeItems();
+        if (!items.length) { toast('No questions to pick from.'); return; }
+        document.getElementById('randomModal')?.classList.remove('hidden');
+      });
+      document.getElementById('pTopicSel')?.addEventListener('change', e => {
+        ui.practiceFilter.topic = e.target.value;
+        const listEl = document.getElementById('practiceList');
+        if (listEl) listEl.innerHTML = renderPracticeRows();
+        bindPracticeRowActions();
+      });
+      document.getElementById('pDiffSel')?.addEventListener('change', e => {
+        ui.practiceFilter.diff = e.target.value;
+        const listEl = document.getElementById('practiceList');
+        if (listEl) listEl.innerHTML = renderPracticeRows();
+        bindPracticeRowActions();
+      });
+      document.getElementById('pStatusSel')?.addEventListener('change', e => {
+        ui.practiceFilter.status = e.target.value;
+        const listEl = document.getElementById('practiceList');
+        if (listEl) listEl.innerHTML = renderPracticeRows();
+        bindPracticeRowActions();
+      });
+      bindPracticeRowActions();
+
+      document.querySelectorAll('[data-stab]').forEach(b => b.addEventListener('click', () => { ui.mobileSolveTab = b.dataset.stab; render(); }));
+      const sEd = document.getElementById('solveSqlEditor');
+      sEd?.addEventListener('input', e => { pData().drafts[ui.activeQId] = e.target.value; saveStore(); });
+      sEd?.addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key==='Enter') { e.preventDefault(); document.getElementById('solveRunBtn')?.click(); } });
+      document.getElementById('solveNotes')?.addEventListener('input', e => { pData().notes[ui.activeQId] = e.target.value; saveStore(); });
+      document.getElementById('solveRunBtn')?.addEventListener('click', () => {
+        const q = getQ(ui.activeQId); let html = '';
+        try {
+          const res = execSql(getSchema(q).main, sEd.value);
+          html = `<div class="text-xs font-semibold text-slate-500 mb-2">Output (${(res.values||[]).length} row(s))</div>${renderTable(res)}`;
+        } catch (err) { html = `<div class="font-mono text-rose-600">${esc(err.message)}</div>`; }
+        if (window.innerWidth < 1024) { ui.mobileSolveTab = 'result'; render(); }
+        const out = document.getElementById('solveOutput'); if (out) out.innerHTML = html;
+      });
+      document.getElementById('solveSubmitBtn')?.addEventListener('click', () => {
+        const q = getQ(ui.activeQId), pd = pData();
+        pd.attemptsByQ[q.id] = (pd.attemptsByQ[q.id] || 0) + 1;
+        const g = gradeQuestion(q, sEd.value);
+        let html = '';
+        if (g.ok) {
+          pd.solved[q.id] = true; saveStore(); toast('Passed Case 1 and Case 2!');
+          html = `<div class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">Correct! Passed Case 1 and Case 2 datasets.</div>${renderDiagnosticsHtml(g)}${renderTable(g.actual)}`;
+        } else {
+          saveStore();
+          const leftForHint = Math.max(0, 2 - pd.attemptsByQ[q.id]);
+          const hintNote = leftForHint > 0 ? `<div class="text-xs text-slate-500 mb-2">Try again! ${leftForHint} more attempt(s) to unlock hints.</div>` : `<div class="text-xs text-amber-600 dark:text-amber-300 mb-2">Hints are now unlocked below the editor.</div>`;
+          const heading = g.code === 'ORDER_MISMATCH' ? 'Almost Correct — Row Order Mismatch' : 'Not Correct';
+          html = `<div class="font-bold ${g.code==='ORDER_MISMATCH'?'text-amber-700 dark:text-amber-300':'text-rose-600'} mb-1">${heading}</div>
+            <div class="text-xs text-slate-700 dark:text-slate-300 mb-1">${esc(g.reason)}</div>
+            ${renderDiagnosticsHtml(g)}${hintNote}` + (g.actual ? `<div class="grid sm:grid-cols-2 gap-3 mt-2"><div><div class="text-xs font-semibold mb-1">Your Output</div>${renderTable(g.actual)}</div><div><div class="text-xs font-semibold mb-1">Expected Output</div>${renderTable(g.expected)}</div></div>` : '');
+        }
+        if (window.innerWidth < 1024) { ui.mobileSolveTab = 'result'; render(); }
+        else { render(); }
+        const out = document.getElementById('solveOutput'); if (out) out.innerHTML = html;
+      });
+      document.getElementById('solveHintBtn')?.addEventListener('click', () => {
+        const q = getQ(ui.activeQId), pd = pData();
+        if ((pd.attemptsByQ[q.id] || 0) < 2) { toast('Make at least 2 submit attempts to unlock hints.'); return; }
+        ui.hintLevel[q.id] = Math.min((q.hints||[]).length, (ui.hintLevel[q.id]||0) + 1); render();
+      });
+      document.getElementById('solveSolBtn')?.addEventListener('click', () => {
+        const q = getQ(ui.activeQId);
+        const html = `<div class="space-y-2"><div class="font-bold text-sm">Reference Solution</div><pre class="p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs overflow-x-auto">${esc(q.solutionSql)}</pre><p class="text-sm text-slate-600 dark:text-slate-300">${esc(q.explanation||'')}</p></div>`;
+        if (window.innerWidth < 1024) { ui.mobileSolveTab = 'result'; render(); }
+        const out = document.getElementById('solveOutput'); if (out) out.innerHTML = html;
+      });
+
+      document.querySelectorAll('[data-guide-id]').forEach(b => b.addEventListener('click', () => { ui.selectedGuideId = b.dataset.guideId; render(); }));
+      document.querySelectorAll('[data-review-id]').forEach(b => b.addEventListener('click', () => { ui.reviewAttemptId = b.dataset.reviewId; navigate('attempt-review'); }));
+      document.getElementById('copyResultBtn')?.addEventListener('click', async () => {
+        const a = pData().attempts.find(x => x.id === ui.reviewAttemptId) || pData().attempts[0];
+        if (!a) return;
+        const txt = buildShareText(a);
+        try { await navigator.clipboard.writeText(txt); toast('Result copied to clipboard!'); }
+        catch (e) { toast('Could not copy automatically. Use Share on WhatsApp.'); }
+      });
+      document.getElementById('retakeAttemptBtn')?.addEventListener('click', () => {
+        const a = pData().attempts.find(x => x.id === ui.reviewAttemptId); if (!a) return;
+        ui.pendingTest = { title:a.title, qIds:a.qIds, minutes:a.durationMin||15, topics:Object.keys(a.topicStats||{}) };
+        navigate('test-intro');
+      });
+      document.getElementById('studioForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        store.customQuestions.push({
+          id:'CST-'+Date.now().toString().slice(-4),
+          title:document.getElementById('cqTitle').value.trim(),
+          topic:document.getElementById('cqTopic').value.trim(),
+          difficulty:document.getElementById('cqDiff').value,
+          type:'sql',
+          statement:document.getElementById('cqStmt').value.trim(),
+          customSetupSql:document.getElementById('cqSetup').value.trim(),
+          customHiddenSql:document.getElementById('cqHidden').value.trim() || null,
+          solutionSql:document.getElementById('cqSol').value.trim(),
+          explanation:document.getElementById('cqExp').value.trim(),
+          hints:['Review the table schema and column names carefully.'],
+          orderMatters:!!document.getElementById('cqOrder')?.checked,
+          checkColumnNames:!!document.getElementById('cqCheckCols')?.checked
+        });
+        saveStore(); toast('Custom question saved locally.'); navigate('practice');
+      });
+    }
+
+    function renderProfileModal() {
+      const list = document.getElementById('profileList'); if (!list) return;
+      list.innerHTML = store.profiles.map(p => {
+        const active = p.id === store.activeProfileId;
+        const solved = Object.keys(store.profileData[p.id]?.solved || {}).length;
+        return `<button data-switch-prof="${esc(p.id)}" type="button" class="w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between transition ${active?'bg-accent-50 dark:bg-accent-600/20 border-accent-300 dark:border-accent-500/40':'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'}"><div><div class="text-sm font-semibold">${esc(p.name)}</div><div class="text-xs text-slate-500">${solved} solved</div></div>${active?'<span class="text-xs font-semibold text-accent-600">Active</span>':''}</button>`;
+      }).join('');
+      list.querySelectorAll('[data-switch-prof]').forEach(b => b.addEventListener('click', () => {
+        store.activeProfileId = b.dataset.switchProf; saveStore();
+        document.getElementById('profileModal').classList.add('hidden');
+        if (pData().activeTest) startTimerLoop(); render(); toast('Switched profile.');
+      }));
+    }
+
+    async function loadSqlEngine() {
+      engineStatus = 'loading'; applyChrome();
+      try { SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}` }); engineStatus = 'ready'; }
+      catch (e) { engineStatus = 'error'; }
+      applyChrome();
+      if (ui.route === 'solve' || ui.route === 'test-run') render();
+    }
+
+    function wireShell() {
+      const toggleTheme = () => { store.theme = store.theme==='dark'?'light':'dark'; saveStore(); applyChrome(); };
+      document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
+      document.getElementById('mobileThemeToggle')?.addEventListener('click', toggleTheme);
+      document.getElementById('mobileMenuBtn')?.addEventListener('click', openMobileNav);
+      document.getElementById('closeMobileNavBtn')?.addEventListener('click', closeMobileNav);
+      document.getElementById('mobileNavBackdrop')?.addEventListener('click', closeMobileNav);
+      document.getElementById('retryEngineBtn')?.addEventListener('click', loadSqlEngine);
+      document.getElementById('profileBtn')?.addEventListener('click', () => { renderProfileModal(); document.getElementById('profileModal').classList.remove('hidden'); });
+      document.getElementById('closeProfileModal')?.addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+      document.getElementById('newProfileForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('newProfileInput').value.trim(); if (!name) return;
+        const id = 'p-' + Date.now().toString(36);
+        store.profiles.push({ id, name }); store.activeProfileId = id; store.profileData[id] = blankProfileData();
+        saveStore(); document.getElementById('newProfileInput').value = ''; renderProfileModal(); render(); toast(`Profile "${name}" created.`);
+      });
+      document.getElementById('confirmCancelBtn')?.addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+      document.getElementById('confirmOkBtn')?.addEventListener('click', () => { document.getElementById('confirmModal').classList.add('hidden'); finalizeTest(false); });
+      document.getElementById('randomCancelBtn')?.addEventListener('click', () => document.getElementById('randomModal')?.classList.add('hidden'));
+      document.getElementById('randomOkBtn')?.addEventListener('click', () => {
+        document.getElementById('randomModal')?.classList.add('hidden');
+        const items = filterPracticeItems();
+        if (!items.length) { toast('No questions to pick from.'); return; }
+        const pick = items[Math.floor(Math.random() * items.length)];
+        ui.activeQId = pick.id; ui.mobileSolveTab = 'question'; navigate('solve');
+      });
+      window.addEventListener('hashchange', () => { applyChrome(); if (ui.route === 'studio' || isStudioUnlocked()) render(); });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStore(); wireShell(); if (pData().activeTest) startTimerLoop(); render(); loadSqlEngine();
+      const splash = document.getElementById('introSplash');
+      if (splash) {
+        setTimeout(() => {
+          splash.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => splash.remove(), 550);
+        }, 1500);
+      }
+    });
+  </script>
+</body>
+</html>
