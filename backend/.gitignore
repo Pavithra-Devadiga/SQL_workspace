@@ -1,0 +1,9 @@
+target/
+.mvn/
+.env
+start.ps1
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store

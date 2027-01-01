@@ -1,0 +1,33 @@
+# Copy this file to start.ps1 (git-ignored) and fill in your real values.
+# Run with: .\start.ps1
+
+# Required: PostgreSQL
+$env:DB_URL = "jdbc:postgresql://localhost:5432/debrixa_sql"
+$env:DB_USERNAME = "postgres"
+$env:DB_PASSWORD = "your_postgres_password_here"
+
+# Required: JWT signing secret (auto-generated each start if left empty; set a fixed 32+ char secret to stay logged in across restarts)
+if (-not $env:JWT_SECRET) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+}
+
+# Initial Admin Account (seeded once if email does not exist)
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "replace_with_strong_password"
+$env:ADMIN_NAME = "Administrator"
+
+# Optional: Google Sign-In (Google Cloud OAuth 2.0 Web Client ID)
+$env:GOOGLE_CLIENT_ID = "your_google_oauth_web_client_id_here"
+
+# Optional: Forgot Password Email (Gmail App Password)
+$env:SMTP_HOST = "smtp.gmail.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USERNAME = "your_email@gmail.com"
+$env:SMTP_PASSWORD = "your_16_char_app_password_here"
+$env:MAIL_FROM = "your_email@gmail.com"
+$env:FRONTEND_URL = "http://localhost:5500/Debrixa%20SQL%20Platform%20(Upgraded).html"
+$env:RESET_TOKEN_MINUTES = "30"
+
+mvn spring-boot:run

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+start.ps1
+*.local.ps1
+backend/start.ps1
+backend/target/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
