@@ -258,8 +258,8 @@
   <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl max-w-[92vw] text-center"></div>
 
   <script>
-    const DEFAULT_API_HOST = (window.location.hostname === '127.0.0.1') ? '127.0.0.1' : 'localhost';
-    const API_BASE = window.DEBRIXA_API_BASE || `http://${DEFAULT_API_HOST}:8080/api`;
+    const IS_LOCAL_HOST = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const API_BASE = window.DEBRIXA_API_BASE || (IS_LOCAL_HOST ? `http://${window.location.hostname}:8080/api` : '/api');
     const THEME_KEY = 'debrixa_theme_pref';
     const PROTECTED_ROUTES = new Set(['practice', 'solve', 'tests', 'test-intro', 'test-run', 'guides', 'results', 'attempt-review', 'profile', 'manage']);
 

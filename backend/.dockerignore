@@ -1,0 +1,9 @@
+target/
+.env
+.env.*
+start.ps1
+*.local.ps1
+*.log
+.idea/
+.vscode/
+.DS_Store

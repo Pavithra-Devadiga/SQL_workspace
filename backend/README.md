@@ -6,16 +6,18 @@ Java 21 + Spring Boot 3.4 + Spring Data JPA + Spring Security + PostgreSQL + Fly
 - **Strict public/private schema separation:**
   - Public tables: `datasets` (`main_sql` only), `questions` (never contains solutions or hidden SQL).
   - Private grading tables: `dataset_grading` (`hidden_sql`), `question_grading` (`custom_hidden_sql`, `solution_sql`, `hints_json`, `explanation`).
-- **No solution or Case 2 leak on public APIs:** `GET /api/questions`, `GET /api/questions/{code}`, `GET /api/datasets`, and `GET /api/questions/{code}/cases` never return `solutionSql` or hidden Case 2 data.
-- **Pluggable grading engine (`SqlGradingService`):** Currently implemented by `InMemorySqliteGradingService` (matches `sql.js` dialect with single-statement read-only guard, timeout, and row cap). Can be swapped for an external container/runner later without changing controllers.
-- **Guest-friendly:** Guests can browse all public content, run queries locally in `sql.js`, grade via `POST /api/grading/evaluate`, and save progress in `localStorage`. On login/register, `POST /api/progress/migrate` safely and idempotently merges guest data into PostgreSQL.
+- **No solution or Case 2 leak:** `GET /api/questions`, `GET /api/questions/{code}`, `GET /api/datasets`, and `GET /api/questions/{code}/cases` never return `solutionSql` or hidden Case 2 data.
+- **Pluggable grading engine (`SqlGradingService`):** Implemented by `InMemorySqliteGradingService` (matches `sql.js` dialect with single-statement read-only guard, timeout, and row cap).
+- **Authenticated workspace:** Only `GET /api/public/stats` and non-profile `/api/auth/**` endpoints are public. Practice questions, datasets, guides, assessments, grading, progress, and attempt history require sign-in.
+- **Verified password security:** Users signed up via Google cannot call `PUT /api/auth/password` without verifying their email with a 6-digit OTP first. Password-based accounts must provide their current BCrypt password.
 - **Hidden Admin Authorization:** Single unified login flow (`POST /api/auth/login`). Public registration (`POST /api/auth/register`) always assigns `USER`. Admin role is seeded only from `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables with BCrypt (cost 12). JWT cookie contains no role claim; `JwtAuthFilter` reloads the authoritative role from PostgreSQL on every request. All management endpoints live under `/api/manage/**` and require `ROLE_ADMIN`.
 
 ## Database Migrations (Flyway)
 - `V1__schema.sql` — All tables, constraints, and indexes.
 - `V2__seed_content.sql` — 9 topics, 2 datasets (`emp`, `orders` + hidden Case 2 SQL), 5 SQL guides, 3 test presets, and questions `Q-01`..`Q-40`.
 - `V3__seed_questions_41_to_120.sql` — Questions `Q-41`..`Q-120`.
-- `V4__auth_enhancements.sql` — Nullable email/password for OAuth/Phone users, `password_reset_tokens`, and `phone_otp_codes`.
+- `V4__auth_enhancements.sql` — Nullable email/password for OAuth users, `password_reset_tokens`, and legacy `phone_otp_codes` table.
+- `V5__profile_and_reset_otp.sql` — Nullable `token_hash`, added `code_hash` and `attempts` columns to `password_reset_tokens` for 6-digit email OTP verification.
 
 ## Environment Variables
 See `.env.example` for the full list:
@@ -24,52 +26,56 @@ See `.env.example` for the full list:
 - `DB_PASSWORD` (required)
 - `JWT_SECRET` (required, minimum 32 bytes)
 - `COOKIE_SECURE` (`false` for local HTTP, `true` for HTTPS production)
-- `COOKIE_SAME_SITE` (`Lax` default)
+- `COOKIE_SAME_SITE` (`Lax` recommended locally and when proxied via `vercel.json`)
 - `CORS_ALLOWED_ORIGINS` (comma-separated allowed origins; includes `localhost` and `127.0.0.1` ports `5500`, `3000`, `5173`)
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` (optional initial admin seeding)
 - Optional **Google Sign-In**: `GOOGLE_CLIENT_ID` (Google Cloud OAuth 2.0 Web Client ID)
-- Optional **Forgot Password Email**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`, `FRONTEND_URL`, `RESET_TOKEN_MINUTES`
-- Optional **Phone OTP (Twilio SMS)**: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `OTP_EXPIRY_MINUTES`
+- Optional **Email OTP / Forgot Password**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`, `FRONTEND_URL`, `RESET_TOKEN_MINUTES` (emails are sent with sender display name `Debrixa`)
 
-## Setup & Verification Commands
+## Local Development
 1. Create the PostgreSQL database:
    ```sql
    CREATE DATABASE debrixa_sql;
    ```
-2. Export env vars (PowerShell example):
-   ```powershell
-   $env:DB_PASSWORD="your_postgres_password"
-   $env:JWT_SECRET="replace-with-a-long-random-secret-key-at-least-32-chars"
-   $env:ADMIN_EMAIL="admin@example.com"
-   $env:ADMIN_PASSWORD="YourStrongAdminPassword!"
-   ```
+2. Copy `start.ps1.example` to `start.ps1` (git-ignored) and fill in your real values.
 3. Run unit tests:
    ```powershell
-   cd C:\Users\pavit\Downloads\SQL_workspace\backend
    mvn test
    ```
 4. Start the backend (Flyway runs automatically on startup and seeds all 120 questions):
    ```powershell
-   mvn spring-boot:run
+   .\start.ps1
    ```
 
+## Hosting (Neon + Render + Vercel)
+1. **PostgreSQL (Neon):** Create a project and set `DB_URL=jdbc:postgresql://<host>/<db>?sslmode=require`.
+2. **Backend (Render):** Create a Web Service from this repo with Root Directory `backend` and Runtime `Docker` (uses `backend/Dockerfile`, which automatically binds `$PORT`). Set all env vars listed above (`COOKIE_SECURE=true`, `COOKIE_SAME_SITE=Lax`, fixed `JWT_SECRET`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`).
+3. **Frontend (Vercel):** Replace `https://YOUR-RENDER-BACKEND.onrender.com` in the root `vercel.json` with your real Render URL, push, and import the repo in Vercel. `/api/*` is proxied same-origin to Render so cookies work on Safari/mobile browsers too.
+4. **Google OAuth:** Add your live Vercel URL to **Authorized JavaScript origins** in Google Cloud Console.
+
 ## REST API Reference
+
+### Public
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/public/stats` | Non-sensitive aggregate counts (`questionCount`, `topicCount`, `guideCount`, `presetCount`). |
 
 ### Auth (`/api/auth`)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| `GET` | `/api/auth/config` | Public | Returns which providers are enabled (`googleEnabled`, `googleClientId`, `passwordResetEmailEnabled`, `phoneOtpEnabled`). |
+| `GET` | `/api/auth/config` | Public | Returns `{ googleEnabled, googleClientId, passwordResetEmailEnabled }`. |
 | `POST` | `/api/auth/register` | Public | `{ name, email, password }`. Always assigns `USER`. Sets HttpOnly JWT cookie. |
 | `POST` | `/api/auth/login` | Public | `{ email, password }`. Unified login. Sets HttpOnly JWT cookie. |
 | `POST` | `/api/auth/google` | Public | `{ idToken }`. Verifies Google ID token against `GOOGLE_CLIENT_ID`; returns `503` if unconfigured. |
-| `POST` | `/api/auth/forgot-password` | Public | `{ email }`. Emails single-use reset link (SHA-256 hashed in DB); returns `503` if SMTP unconfigured. |
-| `POST` | `/api/auth/reset-password` | Public | `{ token, newPassword }`. Validates unexpired unused token and updates BCrypt password. |
-| `POST` | `/api/auth/phone/send-otp` | Public | `{ phone }` (E.164). Sends 6-digit OTP via Twilio (60s cooldown, SHA-256 hashed); returns `503` if unconfigured. |
-| `POST` | `/api/auth/phone/verify-otp` | Public | `{ phone, code, name? }`. Max 5 attempts, creates/signs in `USER`, sets HttpOnly JWT cookie. |
+| `POST` | `/api/auth/forgot-password` | Public | `{ email }`. Emails 6-digit OTP + reset link from `Debrixa`; returns `503` if SMTP unconfigured. |
+| `POST` | `/api/auth/reset-password` | Public | `{ token, newPassword }`. Validates single-use link token and updates BCrypt password. |
+| `POST` | `/api/auth/reset-password-otp` | Public | `{ email, code, newPassword }`. Verifies 6-digit OTP (max 5 attempts) and sets/updates BCrypt password. |
+| `PUT` | `/api/auth/profile` | Auth | `{ name }`. Updates user display name. |
+| `PUT` | `/api/auth/password` | Auth | `{ currentPassword, newPassword }`. Requires current password (or Email OTP flow if no password is set). |
 | `POST` | `/api/auth/logout` | Public | Clears session cookie. |
-| `GET` | `/api/auth/me` | Public | Returns `{ id, name, email, phone, authProvider, themePreference, canManage }` or `401`. |
+| `GET` | `/api/auth/me` | Public | Returns `{ id, name, email, authProvider, hasPassword, themePreference, canManage }` or `401`. |
 
-### Public Content (`/api`)
+### Content & Grading (Authenticated)
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/api/topics` | Ordered list of topics |
@@ -78,17 +84,13 @@ See `.env.example` for the full list:
 | `GET` | `/api/questions?topic=&difficulty=&search=` | Published questions, no solutions/hidden SQL |
 | `GET` | `/api/questions/{code}` | Single published question |
 | `GET` | `/api/questions/{code}/cases` | Case 1 `mainSetupSql` + precomputed `mainExpected` + `hasHiddenCase` boolean |
-| `GET` | `/api/questions/{code}/hint?index=1&guestAttempts=0` | Unlocks after 2 submit attempts |
+| `GET` | `/api/questions/{code}/hint?index=1` | Unlocks after 2 submit attempts |
 | `GET` | `/api/questions/{code}/solution` | Explicit Solution reveal |
 | `GET` | `/api/guides` | Published SQL guides |
 | `GET` | `/api/guides/{slug}` | Single SQL guide |
 | `GET` | `/api/test-presets` | Active test presets |
-
-### Grading (`/api/grading`)
-| Method | Path | Notes |
-|---|---|---|
-| `POST` | `/api/grading/evaluate` | `{ questionCode, userSql, recordAttempt }`. Runs Case 1 + hidden Case 2 in memory. Updates DB progress when signed in and `recordAttempt=true`. Never returns hidden Case 2 rows. |
-| `POST` | `/api/grading/evaluate-test` | `{ title, questionCodes, answers, durationSec, timeSec, autoSubmitted, attemptRef }`. Grades full test server-side; saves attempt & clears active test when signed in. |
+| `POST` | `/api/grading/evaluate` | `{ questionCode, userSql, recordAttempt }`. Runs Case 1 + hidden Case 2 in memory. Never returns hidden Case 2 rows. |
+| `POST` | `/api/grading/evaluate-test` | `{ title, questionCodes, answers, durationSec, timeSec, autoSubmitted, attemptRef }`. Grades full test server-side & saves attempt. |
 
 ### User Progress & Attempts (Authenticated)
 | Method | Path | Notes |
@@ -99,7 +101,7 @@ See `.env.example` for the full list:
 | `PUT` | `/api/progress/{code}/draft` | `{ text }` |
 | `PUT` | `/api/progress/{code}/note` | `{ text }` |
 | `POST` | `/api/progress/migrate` | Safely merges guest `localStorage` data into PostgreSQL (idempotent) |
-| `PUT` | `/api/preferences/theme` | `{ theme: "light" | "dark" }` |
+| `PUT` | `/api/preferences/theme` | `{ theme: "light" \| "dark" }` |
 | `GET`/`PUT`/`DELETE` | `/api/active-test` | Pause/resume/discard active timed test |
 | `GET` | `/api/attempts` | Completed test summaries |
 | `GET` | `/api/attempts/{attemptRef}` | Full attempt review with solutions & explanations |
