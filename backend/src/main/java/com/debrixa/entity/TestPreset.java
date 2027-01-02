@@ -1,7 +1,12 @@
 package com.debrixa.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "test_presets")
@@ -34,6 +39,10 @@ public class TestPreset {
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "question_codes_json", nullable = false, columnDefinition = "jsonb")
+    private List<String> questionCodes = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -70,6 +79,8 @@ public class TestPreset {
     public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public List<String> getQuestionCodes() { return questionCodes; }
+    public void setQuestionCodes(List<String> questionCodes) { this.questionCodes = questionCodes != null ? new ArrayList<>(questionCodes) : new ArrayList<>(); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

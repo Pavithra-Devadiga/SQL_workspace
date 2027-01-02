@@ -159,7 +159,9 @@ public class ManagementService {
 
     @Transactional(readOnly = true)
     public List<ManageDtos.QuestionAdminDto> listQuestions() {
-        List<Question> qs = questionRepository.findAllByOrderByCodeAsc();
+        List<Question> qs = questionRepository.findAllByOrderByCodeAsc().stream()
+                .sorted(PublicContentService.NATURAL_CODE_ORDER)
+                .toList();
         Map<Long, QuestionGrading> gm = questionGradingRepository.findAllById(
                 qs.stream().map(Question::getId).toList()
         ).stream().collect(Collectors.toMap(QuestionGrading::getQuestionId, g -> g));
@@ -360,10 +362,24 @@ public class ManagementService {
     }
 
     private void applyPresetFields(TestPreset p, ManageDtos.TestPresetRequest req, String code) {
+        List<String> curated = new ArrayList<>();
+        if (req.questionCodes() != null) {
+            for (String raw : req.questionCodes()) {
+                if (raw == null || raw.isBlank()) continue;
+                String qc = raw.trim();
+                if (!curated.contains(qc)) {
+                    if (!questionRepository.existsByCode(qc)) {
+                        throw new BadRequestException("Referenced question does not exist: " + qc);
+                    }
+                    curated.add(qc);
+                }
+            }
+        }
         p.setCode(code);
         p.setTitle(req.title().trim());
         p.setDifficulty(req.difficulty());
-        p.setQuestionCount(req.questionCount());
+        p.setQuestionCodes(curated);
+        p.setQuestionCount(curated.isEmpty() ? req.questionCount() : curated.size());
         p.setDurationMinutes(req.durationMinutes());
         p.setDescription(req.description().trim());
         p.setDisplayOrder(req.displayOrder());
@@ -413,7 +429,8 @@ public class ManagementService {
         return new ManageDtos.TestPresetAdminDto(
                 p.getId(), p.getCode(), p.getTitle(), p.getDifficulty(),
                 p.getQuestionCount(), p.getDurationMinutes(), p.getDescription(),
-                p.getDisplayOrder(), p.isActive()
+                p.getDisplayOrder(), p.isActive(),
+                p.getQuestionCodes() != null ? p.getQuestionCodes() : List.of()
         );
     }
 }

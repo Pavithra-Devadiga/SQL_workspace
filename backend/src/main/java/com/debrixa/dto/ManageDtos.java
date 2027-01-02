@@ -92,7 +92,7 @@ public final class ManageDtos {
             Boolean published
     ) {}
 
-    // --- Test Presets ---
+    // --- Test Presets / Teacher Assessments ---
     public record TestPresetAdminDto(
             Long id,
             String code,
@@ -102,17 +102,19 @@ public final class ManageDtos {
             int durationMinutes,
             String description,
             int displayOrder,
-            boolean active
+            boolean active,
+            List<String> questionCodes
     ) {}
 
     public record TestPresetRequest(
             @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_-]+$") @Size(max = 40) String code,
             @NotBlank @Size(max = 150) String title,
-            @NotBlank @Pattern(regexp = "^(Easy|Medium|Hard)$") String difficulty,
+            @NotBlank @Pattern(regexp = "^(Easy|Medium|Hard|Mixed)$") String difficulty,
             @Min(1) @Max(100) int questionCount,
             @Min(1) @Max(300) int durationMinutes,
             @NotBlank @Size(max = 1000) String description,
             @Min(0) int displayOrder,
-            Boolean active
+            Boolean active,
+            List<String> questionCodes
     ) {}
 }

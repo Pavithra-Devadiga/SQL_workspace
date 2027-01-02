@@ -11,8 +11,12 @@ import com.debrixa.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -89,6 +93,7 @@ public class PublicContentService {
         List<Question> questions = (t.isEmpty() && d.isEmpty() && s.isEmpty())
                 ? questionRepository.findAllByPublishedTrueOrderByCodeAsc()
                 : questionRepository.searchPublished(t, d, s);
+        questions = questions.stream().sorted(NATURAL_CODE_ORDER).toList();
         Map<Long, QuestionGrading> gradingMap = questionGradingRepository.findAllById(
                 questions.stream().map(Question::getId).toList()
         ).stream().collect(Collectors.toMap(QuestionGrading::getQuestionId, g -> g));
@@ -176,9 +181,41 @@ public class PublicContentService {
 
     @Transactional(readOnly = true)
     public List<ContentDtos.TestPresetDto> listTestPresets() {
+        Set<String> publishedCodes = questionRepository.findAllByPublishedTrueOrderByCodeAsc().stream()
+                .map(Question::getCode)
+                .collect(Collectors.toSet());
         return testPresetRepository.findAllByActiveTrueOrderByDisplayOrderAscTitleAsc().stream()
-                .map(p -> new ContentDtos.TestPresetDto(p.getCode(), p.getTitle(), p.getDifficulty(), p.getQuestionCount(), p.getDurationMinutes(), p.getDescription()))
+                .map(p -> {
+                    List<String> curated = (p.getQuestionCodes() != null ? p.getQuestionCodes() : List.<String>of()).stream()
+                            .filter(publishedCodes::contains)
+                            .toList();
+                    int count = curated.isEmpty() ? p.getQuestionCount() : curated.size();
+                    return new ContentDtos.TestPresetDto(
+                            p.getCode(), p.getTitle(), p.getDifficulty(),
+                            count, p.getDurationMinutes(), p.getDescription(), curated
+                    );
+                })
                 .toList();
+    }
+
+    private static final Pattern CODE_NUM_PATTERN = Pattern.compile("^([^0-9]*)(\\d+)$");
+    static final Comparator<Question> NATURAL_CODE_ORDER = (a, b) -> compareNaturalCodes(a.getCode(), b.getCode());
+
+    public static int compareNaturalCodes(String a, String b) {
+        String sa = a != null ? a : "";
+        String sb = b != null ? b : "";
+        Matcher ma = CODE_NUM_PATTERN.matcher(sa);
+        Matcher mb = CODE_NUM_PATTERN.matcher(sb);
+        if (ma.matches() && mb.matches()) {
+            int pCmp = ma.group(1).compareToIgnoreCase(mb.group(1));
+            if (pCmp != 0) return pCmp;
+            try {
+                return Integer.compare(Integer.parseInt(ma.group(2)), Integer.parseInt(mb.group(2)));
+            } catch (NumberFormatException ignored) {
+                return sa.compareToIgnoreCase(sb);
+            }
+        }
+        return sa.compareToIgnoreCase(sb);
     }
 
     public String resolveMainSql(Question q) {

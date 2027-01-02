@@ -288,7 +288,7 @@
     let attemptSummaries = [];
     let activeAttemptReview = null;
 
-    const mgmt = { tab: 'questions', search: '', questions: [], guides: [], presets: [], datasets: [], topics: [], editing: null, loading: false, loaded: false };
+    const mgmt = { tab: 'questions', search: '', questions: [], guides: [], presets: [], datasets: [], topics: [], editing: null, loading: false, loaded: false, presetDraftCodes: [], presetPickerSearch: '', presetPickerTopic: 'all', returnToPreset: null };
 
     const ui = {
       route: 'home',
@@ -1098,7 +1098,7 @@
     }
 
     function diffPill(d) {
-      const cls = d==='Easy' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : d==='Medium' ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+      const cls = d==='Easy' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : d==='Medium' ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : d==='Mixed' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
       return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${esc(d)}</span>`;
     }
 
@@ -1690,7 +1690,7 @@
       const tabs = [
         { id: 'questions', label: `Questions (${mgmt.questions.length})` },
         { id: 'guides', label: `Guides (${mgmt.guides.length})` },
-        { id: 'presets', label: `Presets (${mgmt.presets.length})` },
+        { id: 'presets', label: `Assessments (${mgmt.presets.length})` },
         { id: 'datasets', label: `Datasets (${mgmt.datasets.length})` },
         { id: 'topics', label: `Topics (${mgmt.topics.length})` }
       ];
@@ -1753,9 +1753,99 @@
       if (mgmt.tab === 'presets') {
         if (e && e.type === 'preset') {
           const d = e.data || {};
-          return `<form id="mgmtPresetForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex items-center justify-between"><h2 class="font-bold">${d.id ? 'Edit Test Preset' : 'New Test Preset'}</h2><button type="button" id="mgmtCancelEdit" class="text-xs text-slate-500 hover:underline">Cancel</button></div><div class="grid sm:grid-cols-2 gap-3"><input id="mpCode" required value="${esc(d.code||'')}" placeholder="Code" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /><input id="mpTitle" required value="${esc(d.title||'')}" placeholder="Title" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /></div><div class="grid sm:grid-cols-4 gap-3"><select id="mpDiff" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"><option value="Easy" ${d.difficulty==='Easy'?'selected':''}>Easy</option><option value="Medium" ${d.difficulty==='Medium'?'selected':''}>Medium</option><option value="Hard" ${d.difficulty==='Hard'?'selected':''}>Hard</option></select><input id="mpCount" type="number" min="1" max="100" required value="${esc(d.questionCount??10)}" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /><input id="mpMins" type="number" min="1" max="300" required value="${esc(d.durationMinutes??15)}" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /><input id="mpOrder" type="number" min="0" value="${esc(d.displayOrder??10)}" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" /></div><textarea id="mpDesc" required rows="2" placeholder="Description" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">${esc(d.description||'')}</textarea><label class="inline-flex items-center gap-1.5 text-xs"><input id="mpActive" type="checkbox" ${d.active===false?'':'checked'}/> Active</label><div><button type="submit" class="px-5 py-2.5 rounded-xl bg-accent-600 text-white text-sm font-semibold">Save Preset</button></div></form>`;
+          const selectedObjs = mgmt.presetDraftCodes.map(c => mgmt.questions.find(q => q.code === c)).filter(Boolean);
+          const totalPts = selectedObjs.reduce((s, q) => s + (q.difficulty==='Hard'?30:q.difficulty==='Medium'?20:10), 0);
+          const pickerItems = mgmt.questions.filter(q => {
+            if (mgmt.presetDraftCodes.includes(q.code)) return false;
+            if (mgmt.presetPickerTopic !== 'all' && q.topic !== mgmt.presetPickerTopic) return false;
+            if (mgmt.presetPickerSearch && !`${q.code} ${q.title} ${q.topic}`.toLowerCase().includes(mgmt.presetPickerSearch.toLowerCase())) return false;
+            return true;
+          });
+          const countVal = selectedObjs.length ? selectedObjs.length : (d.questionCount ?? 10);
+          return `
+            <form id="mgmtPresetForm" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-bold text-lg">${d.id ? 'Edit Assessment' : 'Create New Assessment'}</h2>
+                  <p class="text-xs text-slate-500">Pick exact questions (and edit them directly), or leave empty for a random pool by difficulty.</p>
+                </div>
+                <button type="button" id="mgmtCancelEdit" class="text-xs font-semibold text-slate-500 hover:underline">Cancel</button>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <input id="mpCode" required value="${esc(d.code||'')}" placeholder="Code (e.g. midterm-sql)" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                <input id="mpTitle" required value="${esc(d.title||'')}" placeholder="Assessment Title" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              </div>
+              <div class="grid sm:grid-cols-4 gap-3">
+                <select id="mpDiff" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                  <option value="Easy" ${d.difficulty==='Easy'?'selected':''}>Easy</option>
+                  <option value="Medium" ${d.difficulty==='Medium'?'selected':''}>Medium</option>
+                  <option value="Hard" ${d.difficulty==='Hard'?'selected':''}>Hard</option>
+                  <option value="Mixed" ${d.difficulty==='Mixed'?'selected':''}>Mixed</option>
+                </select>
+                <input id="mpCount" type="number" min="1" max="100" required value="${esc(countVal)}" ${selectedObjs.length?'readonly':''} title="Auto-set when questions are picked below" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm ${selectedObjs.length?'opacity-70':''}" />
+                <input id="mpMins" type="number" min="1" max="300" required value="${esc(d.durationMinutes??15)}" placeholder="Minutes" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                <input id="mpOrder" type="number" min="0" value="${esc(d.displayOrder??10)}" placeholder="Order" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              </div>
+              <textarea id="mpDesc" required rows="2" placeholder="Assessment description / instructions shown to students" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">${esc(d.description||'')}</textarea>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold"><input id="mpActive" type="checkbox" ${d.active===false?'':'checked'}/> Active (visible to students)</label>
+
+              <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold">Assessment Questions (${selectedObjs.length}${selectedObjs.length ? ` · ${totalPts} pts` : ' · Random pool mode'})</h3>
+                    <p class="text-[11px] text-slate-500">${selectedObjs.length ? 'Students receive these exact questions in this order.' : 'Add questions from the bank below to curate this assessment.'}</p>
+                  </div>
+                  <button id="mpCreateNewQBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold">+ Create New Question</button>
+                </div>
+
+                ${selectedObjs.length ? `
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+                  ${selectedObjs.map((q, i) => `
+                    <div class="px-3 py-2.5 flex items-center justify-between gap-2 bg-indigo-50/40 dark:bg-indigo-950/20">
+                      <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-semibold truncate"><span class="text-slate-400 mr-1.5">${i+1}.</span><span class="font-mono text-xs text-accent-600 dark:text-indigo-300 mr-1.5">${esc(q.code)}</span>${esc(q.title)}</div>
+                        <div class="text-[11px] text-slate-500">${esc(q.topic)} · ${esc(q.difficulty)} · ${q.difficulty==='Hard'?30:q.difficulty==='Medium'?20:10} pts</div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button data-mpq-up="${i}" type="button" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold disabled:opacity-30" ${i===0?'disabled':''} title="Move up">↑</button>
+                        <button data-mpq-down="${i}" type="button" class="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold disabled:opacity-30" ${i===selectedObjs.length-1?'disabled':''} title="Move down">↓</button>
+                        <button data-mpq-edit="${q.id}" type="button" class="px-2.5 h-7 rounded-lg border border-accent-300 dark:border-accent-500/40 text-accent-700 dark:text-indigo-300 text-[11px] font-semibold">Edit Q</button>
+                        <button data-mpq-remove="${esc(q.code)}" type="button" class="px-2 h-7 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 text-[11px] font-semibold">×</button>
+                      </div>
+                    </div>`).join('')}
+                </div>` : ''}
+
+                <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3 space-y-2.5">
+                  <div class="flex flex-wrap gap-2">
+                    <input id="mpPickerSearch" type="search" value="${esc(mgmt.presetPickerSearch)}" placeholder="Search question bank to add…" class="flex-1 min-w-[160px] h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+                    <select id="mpPickerTopic" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                      <option value="all">All Topics</option>
+                      ${mgmt.topics.map(t => `<option value="${esc(t.name)}" ${mgmt.presetPickerTopic===t.name?'selected':''}>${esc(t.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-lg border border-slate-100 dark:border-slate-800">
+                    ${pickerItems.length ? pickerItems.map(q => `
+                      <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <div class="min-w-0">
+                          <div class="text-xs font-semibold truncate"><span class="font-mono text-slate-400 mr-1.5">${esc(q.code)}</span>${esc(q.title)}</div>
+                          <div class="text-[10px] text-slate-500">${esc(q.topic)} · ${esc(q.difficulty)}</div>
+                        </div>
+                        <button data-mpq-add="${esc(q.code)}" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-accent-50 dark:bg-accent-600/20 text-accent-700 dark:text-indigo-200 text-[11px] font-semibold hover:bg-accent-600 hover:text-white transition">+ Add</button>
+                      </div>`).join('') : `<div class="p-4 text-center text-xs text-slate-400">No matching questions left to add.</div>`}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold">Save Assessment</button>
+                ${selectedObjs.length ? `<button id="mpClearQsBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Switch to Random Pool</button>` : ''}
+              </div>
+            </form>`;
         }
-        return `<div class="space-y-3"><div class="flex justify-end"><button id="mgmtNewPreset" type="button" class="h-10 px-4 rounded-xl bg-accent-600 text-white text-xs font-semibold">+ Add Preset</button></div><div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">${mgmt.presets.map(p => `<div class="px-4 py-3 flex items-center justify-between gap-3"><div><div class="text-sm font-semibold">${esc(p.title)} ${!p.active?'<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">Inactive</span>':''}</div><div class="text-xs text-slate-500">${esc(p.difficulty)} · ${p.questionCount} Qs · ${p.durationMinutes} min</div></div><div class="flex gap-1.5"><button data-mp-edit="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button><button data-mp-del="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-semibold">Delete</button></div></div>`).join('')}</div></div>`;
+        return `<div class="space-y-3"><div class="flex justify-end"><button id="mgmtNewPreset" type="button" class="h-10 px-4 rounded-xl bg-accent-600 text-white text-xs font-semibold">+ Create Assessment</button></div><div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">${mgmt.presets.map(p => {
+          const curatedCnt = (p.questionCodes || []).length;
+          return `<div class="px-4 py-3 flex items-center justify-between gap-3"><div><div class="text-sm font-semibold">${esc(p.title)} ${!p.active?'<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">Inactive</span>':''}</div><div class="text-xs text-slate-500">${esc(p.difficulty)} · ${curatedCnt ? `Curated (${curatedCnt} Qs)` : `Random (${p.questionCount} Qs)`} · ${p.durationMinutes} min</div></div><div class="flex gap-1.5"><button data-mp-edit="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Edit</button><button data-mp-del="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-semibold">Delete</button></div></div>`;
+        }).join('')}</div></div>`;
       }
       if (mgmt.tab === 'datasets') {
         if (e && e.type === 'dataset') {
@@ -1846,7 +1936,14 @@
 
       document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
         const p = catalog.presets.find(x => x.id === b.dataset.preset); if (!p) return;
-        buildTest(p.title, allQuestions().filter(q => q.difficulty === p.difficulty), p.count, p.minutes);
+        const curated = (p.questionCodes || []).map(c => getQ(c)).filter(Boolean);
+        if (curated.length) {
+          ui.pendingTest = { title: p.title, qIds: curated.map(q => q.id), minutes: p.minutes, topics: [...new Set(curated.map(q => q.topic))] };
+          navigate('test-intro');
+          return;
+        }
+        const pool = p.difficulty === 'Mixed' ? allQuestions() : allQuestions().filter(q => q.difficulty === p.difficulty);
+        buildTest(p.title, pool, p.count, p.minutes);
       }));
       document.getElementById('customTestForm')?.addEventListener('submit', e => {
         e.preventDefault();
@@ -2001,7 +2098,17 @@
         history.replaceState(null, '', window.location.pathname + window.location.search); navigate('home');
       });
       document.querySelectorAll('[data-mgmt-tab]').forEach(b => b.addEventListener('click', () => { mgmt.tab = b.dataset.mgmtTab; mgmt.editing = null; render(); }));
-      document.getElementById('mgmtCancelEdit')?.addEventListener('click', () => { mgmt.editing = null; render(); });
+      document.getElementById('mgmtCancelEdit')?.addEventListener('click', () => {
+        if (mgmt.editing?.type === 'question' && mgmt.returnToPreset) {
+          mgmt.tab = 'presets';
+          mgmt.editing = { type: 'preset', data: mgmt.returnToPreset };
+          mgmt.returnToPreset = null;
+        } else {
+          mgmt.editing = null;
+          mgmt.returnToPreset = null;
+        }
+        render();
+      });
       document.getElementById('mgmtSearchInput')?.addEventListener('input', e => { mgmt.search = e.target.value; render(); });
 
       const afterMgmtChange = async () => { await Promise.all([loadManageAll(), refreshCatalogOnly()]); render(); };
@@ -2028,8 +2135,18 @@
         };
         try {
           await apiFetch(id ? `/manage/questions/${id}` : '/manage/questions', { method: id ? 'PUT' : 'POST', body });
-          delete caseCache[body.code]; delete solutionCache[body.code]; mgmt.editing = null;
-          toast(id ? 'Question updated.' : 'Question added.'); await afterMgmtChange();
+          delete caseCache[body.code]; delete solutionCache[body.code];
+          if (mgmt.returnToPreset) {
+            if (!mgmt.presetDraftCodes.includes(body.code)) mgmt.presetDraftCodes.push(body.code);
+            mgmt.tab = 'presets';
+            mgmt.editing = { type: 'preset', data: mgmt.returnToPreset };
+            mgmt.returnToPreset = null;
+            toast(id ? 'Question updated. Returned to assessment.' : 'Question created & added to assessment.');
+          } else {
+            mgmt.editing = null;
+            toast(id ? 'Question updated.' : 'Question added.');
+          }
+          await afterMgmtChange();
         } catch (err) { toast(err.message); }
       });
 
@@ -2048,19 +2165,109 @@
         try { await apiFetch(id ? `/manage/guides/${id}` : '/manage/guides', { method: id ? 'PUT' : 'POST', body }); mgmt.editing = null; toast(id ? 'Guide updated.' : 'Guide added.'); await afterMgmtChange(); } catch (err) { toast(err.message); }
       });
 
-      document.getElementById('mgmtNewPreset')?.addEventListener('click', () => { mgmt.editing = { type: 'preset', data: {} }; render(); });
+      const snapshotPresetForm = () => {
+        const base = mgmt.editing?.data || {};
+        return {
+          ...base,
+          code: document.getElementById('mpCode')?.value ?? base.code ?? '',
+          title: document.getElementById('mpTitle')?.value ?? base.title ?? '',
+          difficulty: document.getElementById('mpDiff')?.value ?? base.difficulty ?? 'Mixed',
+          questionCount: Number(document.getElementById('mpCount')?.value) || base.questionCount || 10,
+          durationMinutes: Number(document.getElementById('mpMins')?.value) || base.durationMinutes || 15,
+          displayOrder: Number(document.getElementById('mpOrder')?.value) || base.displayOrder || 10,
+          description: document.getElementById('mpDesc')?.value ?? base.description ?? '',
+          active: document.getElementById('mpActive') ? !!document.getElementById('mpActive').checked : (base.active !== false)
+        };
+      };
+
+      document.getElementById('mgmtNewPreset')?.addEventListener('click', () => {
+        mgmt.presetDraftCodes = []; mgmt.presetPickerSearch = ''; mgmt.presetPickerTopic = 'all'; mgmt.returnToPreset = null;
+        mgmt.editing = { type: 'preset', data: { difficulty: 'Mixed', questionCount: 5, durationMinutes: 15, displayOrder: 10, active: true } };
+        render();
+      });
       document.querySelectorAll('[data-mp-edit]').forEach(b => b.addEventListener('click', () => {
-        const p = mgmt.presets.find(x => String(x.id) === b.dataset.mpEdit); if (p) { mgmt.editing = { type: 'preset', data: p }; render(); }
+        const p = mgmt.presets.find(x => String(x.id) === b.dataset.mpEdit);
+        if (p) {
+          mgmt.presetDraftCodes = [...(p.questionCodes || [])]; mgmt.presetPickerSearch = ''; mgmt.presetPickerTopic = 'all'; mgmt.returnToPreset = null;
+          mgmt.editing = { type: 'preset', data: p };
+          render();
+        }
       }));
       document.querySelectorAll('[data-mp-del]').forEach(b => b.addEventListener('click', async () => {
-        if (!confirm('Delete this preset?')) return;
+        if (!confirm('Delete this assessment?')) return;
         try { await apiFetch(`/manage/test-presets/${b.dataset.mpDel}`, { method: 'DELETE' }); toast('Deleted.'); await afterMgmtChange(); } catch (err) { toast(err.message); }
       }));
+      document.getElementById('mpPickerSearch')?.addEventListener('input', e => {
+        mgmt.editing.data = snapshotPresetForm();
+        mgmt.presetPickerSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const el = document.getElementById('mpPickerSearch');
+        if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} }
+      });
+      document.getElementById('mpPickerTopic')?.addEventListener('change', e => {
+        mgmt.editing.data = snapshotPresetForm(); mgmt.presetPickerTopic = e.target.value; render();
+      });
+      document.querySelectorAll('[data-mpq-add]').forEach(b => b.addEventListener('click', () => {
+        mgmt.editing.data = snapshotPresetForm();
+        const code = b.dataset.mpqAdd;
+        if (!mgmt.presetDraftCodes.includes(code)) mgmt.presetDraftCodes.push(code);
+        render();
+      }));
+      document.querySelectorAll('[data-mpq-remove]').forEach(b => b.addEventListener('click', () => {
+        mgmt.editing.data = snapshotPresetForm();
+        mgmt.presetDraftCodes = mgmt.presetDraftCodes.filter(c => c !== b.dataset.mpqRemove);
+        render();
+      }));
+      document.querySelectorAll('[data-mpq-up]').forEach(b => b.addEventListener('click', () => {
+        mgmt.editing.data = snapshotPresetForm();
+        const i = Number(b.dataset.mpqUp);
+        if (i > 0) { const arr = mgmt.presetDraftCodes; [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; render(); }
+      }));
+      document.querySelectorAll('[data-mpq-down]').forEach(b => b.addEventListener('click', () => {
+        mgmt.editing.data = snapshotPresetForm();
+        const i = Number(b.dataset.mpqDown);
+        const arr = mgmt.presetDraftCodes;
+        if (i < arr.length - 1) { [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; render(); }
+      }));
+      document.querySelectorAll('[data-mpq-edit]').forEach(b => b.addEventListener('click', () => {
+        const q = mgmt.questions.find(x => String(x.id) === b.dataset.mpqEdit);
+        if (!q) return;
+        mgmt.returnToPreset = snapshotPresetForm();
+        mgmt.tab = 'questions';
+        mgmt.editing = { type: 'question', data: q };
+        render();
+      }));
+      document.getElementById('mpCreateNewQBtn')?.addEventListener('click', () => {
+        mgmt.returnToPreset = snapshotPresetForm();
+        mgmt.tab = 'questions';
+        mgmt.editing = { type: 'question', data: {} };
+        render();
+      });
+      document.getElementById('mpClearQsBtn')?.addEventListener('click', () => {
+        mgmt.editing.data = snapshotPresetForm();
+        mgmt.presetDraftCodes = [];
+        render();
+      });
       document.getElementById('mgmtPresetForm')?.addEventListener('submit', async e => {
         e.preventDefault();
         const id = mgmt.editing?.data?.id;
-        const body = { code: document.getElementById('mpCode').value.trim(), title: document.getElementById('mpTitle').value.trim(), difficulty: document.getElementById('mpDiff').value, questionCount: Number(document.getElementById('mpCount').value) || 10, durationMinutes: Number(document.getElementById('mpMins').value) || 15, description: document.getElementById('mpDesc').value.trim(), displayOrder: Number(document.getElementById('mpOrder').value) || 0, active: !!document.getElementById('mpActive').checked };
-        try { await apiFetch(id ? `/manage/test-presets/${id}` : '/manage/test-presets', { method: id ? 'PUT' : 'POST', body }); mgmt.editing = null; toast(id ? 'Preset updated.' : 'Preset added.'); await afterMgmtChange(); } catch (err) { toast(err.message); }
+        const body = {
+          code: document.getElementById('mpCode').value.trim(),
+          title: document.getElementById('mpTitle').value.trim(),
+          difficulty: document.getElementById('mpDiff').value,
+          questionCount: mgmt.presetDraftCodes.length || Number(document.getElementById('mpCount').value) || 10,
+          durationMinutes: Number(document.getElementById('mpMins').value) || 15,
+          description: document.getElementById('mpDesc').value.trim(),
+          displayOrder: Number(document.getElementById('mpOrder').value) || 0,
+          active: !!document.getElementById('mpActive').checked,
+          questionCodes: mgmt.presetDraftCodes
+        };
+        try {
+          await apiFetch(id ? `/manage/test-presets/${id}` : '/manage/test-presets', { method: id ? 'PUT' : 'POST', body });
+          mgmt.editing = null; mgmt.presetDraftCodes = []; mgmt.returnToPreset = null;
+          toast(id ? 'Assessment updated.' : 'Assessment created.'); await afterMgmtChange();
+        } catch (err) { toast(err.message); }
       });
 
       document.getElementById('mgmtNewDataset')?.addEventListener('click', () => { mgmt.editing = { type: 'dataset', data: {} }; render(); });

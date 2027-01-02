@@ -52,7 +52,8 @@ public final class ContentDtos {
             String difficulty,
             int count,
             int minutes,
-            String desc
+            String desc,
+            List<String> questionCodes
     ) {}
 
     public record QueryResultDto(
