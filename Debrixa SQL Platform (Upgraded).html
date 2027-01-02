@@ -50,8 +50,18 @@
       input, textarea, select { font-size: 16px !important; }
       button { touch-action: manipulation; }
     }
-    .mobile-safe-pb { padding-bottom: max(6rem, calc(5.5rem + env(safe-area-inset-bottom))); }
-    @media (min-width: 768px) { .mobile-safe-pb { padding-bottom: 2.5rem; } }
+    .mobile-safe-pb { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom)) !important; }
+    @media (min-width: 768px) { .mobile-safe-pb { padding-bottom: 2.5rem !important; } }
+    #topNavbar.nav-scrolled {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 1px 14px rgba(15, 23, 42, 0.08);
+    }
+    .dark #topNavbar.nav-scrolled {
+      background: rgba(9, 13, 22, 0.92);
+      box-shadow: 0 1px 14px rgba(0, 0, 0, 0.35);
+    }
     .bottom-nav-safe { padding-bottom: env(safe-area-inset-bottom); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
@@ -167,7 +177,7 @@
   </div>
 
   <header id="topNavbar" class="sticky top-0 z-40 h-[78px] sm:h-[86px] bg-transparent transition-all duration-300">
-    <div class="max-w-[1320px] h-full mx-auto px-5 sm:px-10 flex items-center justify-between gap-6">
+    <div class="max-w-[1320px] h-full mx-auto px-4 sm:px-10 flex items-center justify-between gap-4 sm:gap-6">
       <button data-nav="home" type="button" class="flex items-center text-left shrink-0 py-1">
         <span class="font-extrabold text-[22px] sm:text-[26px] tracking-tight text-slate-900 dark:text-white leading-none select-none">Debrixa</span>
       </button>
@@ -194,7 +204,7 @@
     <button id="retryEngineBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold shrink-0 hover:bg-amber-700 self-start sm:self-auto">Retry</button>
   </div>
 
-  <main id="mainView" class="flex-1 w-full max-w-[1280px] mx-auto px-3.5 sm:px-6 py-5 sm:py-8 mobile-safe-pb"></main>
+  <main id="mainView" class="flex-1 w-full max-w-[1280px] mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 mobile-safe-pb"></main>
 
   <footer class="hidden md:block border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 mt-auto">
     <div class="max-w-[1280px] mx-auto px-6 py-4 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -2322,16 +2332,13 @@
           renderHeaderRight();
         }
       });
-      window.addEventListener('scroll', () => {
+      const syncNavbarScroll = () => {
         const nav = document.getElementById('topNavbar');
         if (!nav) return;
-        const scrolled = window.scrollY > 24;
-        nav.classList.toggle('bg-white/80', scrolled);
-        nav.classList.toggle('dark:bg-[#090D16]/80', scrolled);
-        nav.classList.toggle('backdrop-blur-md', scrolled);
-        nav.classList.toggle('shadow-xs', scrolled);
-        nav.classList.toggle('bg-transparent', !scrolled);
-      }, { passive: true });
+        nav.classList.toggle('nav-scrolled', window.scrollY > 24);
+      };
+      syncNavbarScroll();
+      window.addEventListener('scroll', syncNavbarScroll, { passive: true });
       window.addEventListener('hashchange', () => {
         if (window.location.hash === '#manage' && currentUser?.canManage) {
           ui.route = 'manage';
