@@ -46,6 +46,7 @@ public class AppProperties {
         private String email = "";
         private String password = "";
         private String name = "Administrator";
+        private boolean syncPassword = false;
 
         public String getEmail() { return email; }
         public void setEmail(String email) { this.email = email; }
@@ -53,6 +54,8 @@ public class AppProperties {
         public void setPassword(String password) { this.password = password; }
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
+        public boolean isSyncPassword() { return syncPassword; }
+        public void setSyncPassword(boolean syncPassword) { this.syncPassword = syncPassword; }
     }
 
     public static class Auth {

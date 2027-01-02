@@ -52,19 +52,28 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public AuthDtos.ForgotPasswordResponse forgotPassword(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
-        return authService.requestPasswordReset(req);
+    public AuthDtos.ForgotPasswordResponse forgotPassword(
+            @Valid @RequestBody AuthDtos.ForgotPasswordRequest req,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return authService.requestPasswordReset(req, principal);
     }
 
     @PostMapping("/reset-password")
-    public Map<String, Object> resetPassword(@Valid @RequestBody AuthDtos.ResetPasswordRequest req) {
-        authService.resetPassword(req);
+    public Map<String, Object> resetPassword(
+            @Valid @RequestBody AuthDtos.ResetPasswordRequest req,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        authService.resetPassword(req, principal);
         return Map.of("ok", true, "message", "Your password has been updated. Please sign in.");
     }
 
     @PostMapping("/reset-password-otp")
-    public Map<String, Object> resetPasswordOtp(@Valid @RequestBody AuthDtos.ResetPasswordOtpRequest req) {
-        authService.resetPasswordWithOtp(req);
+    public Map<String, Object> resetPasswordOtp(
+            @Valid @RequestBody AuthDtos.ResetPasswordOtpRequest req,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        authService.resetPasswordWithOtp(req, principal);
         return Map.of("ok", true, "message", "Your password has been updated. Please sign in.");
     }
 

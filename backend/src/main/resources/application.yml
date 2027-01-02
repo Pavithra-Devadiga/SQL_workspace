@@ -66,6 +66,7 @@ app:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
     name: ${ADMIN_NAME:Administrator}
+    sync-password: ${ADMIN_SYNC_PASSWORD:false}
 
   auth:
     google-client-id: ${GOOGLE_CLIENT_ID:}

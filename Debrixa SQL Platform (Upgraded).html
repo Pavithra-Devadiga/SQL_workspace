@@ -927,6 +927,7 @@
       const password = document.getElementById('suPass')?.value || '';
       const password2 = document.getElementById('suPass2')?.value || '';
       if (password !== password2) { ui.authError = 'Passwords do not match.'; renderAuthModal(); return; }
+      if (password.trim().length < 8) { ui.authError = 'Password must be at least 8 non-space characters.'; renderAuthModal(); return; }
       ui.authBusy = true;
       try {
         const user = await apiFetch('/auth/register', { method: 'POST', body: { name, email, password } });
@@ -958,6 +959,7 @@
       const newPassword = document.getElementById('fpNewPass')?.value || '';
       const newPassword2 = document.getElementById('fpNewPass2')?.value || '';
       if (newPassword !== newPassword2) { ui.authError = 'Passwords do not match.'; renderAuthModal(); return; }
+      if (newPassword.trim().length < 8) { ui.authError = 'Password must be at least 8 non-space characters.'; renderAuthModal(); return; }
       ui.authBusy = true;
       try {
         const res = await apiFetch('/auth/reset-password-otp', { method: 'POST', body: { email: ui.forgotEmail, code, newPassword } });

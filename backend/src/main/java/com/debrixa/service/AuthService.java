@@ -92,7 +92,12 @@ public class AuthService {
     @Transactional
     public AuthResult register(AuthDtos.RegisterRequest req) {
         String email = req.email().trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (req.password().isBlank() || req.password().trim().length() < 8) {
+            throw new BadRequestException("Password must be at least 8 non-space characters.");
+        }
+        String reservedAdminEmail = trim(props.getAdmin().getEmail()).toLowerCase();
+        if ((!reservedAdminEmail.isEmpty() && reservedAdminEmail.equals(email))
+                || userRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("An account with this email already exists.");
         }
 
@@ -158,21 +163,26 @@ public class AuthService {
             User user;
             if (bySub.isPresent()) {
                 user = bySub.get();
+                if (user.getRole() == Role.ADMIN) {
+                    throw new ConflictException("An account with this email already exists. Please sign in with your email and password.");
+                }
             } else {
+                String reservedAdminEmail = trim(props.getAdmin().getEmail()).toLowerCase();
+                if (!reservedAdminEmail.isEmpty() && reservedAdminEmail.equals(email)) {
+                    throw new ConflictException("An account with this email already exists. Please sign in with your email and password.");
+                }
                 Optional<User> byEmail = userRepository.findByEmailIgnoreCase(email);
                 if (byEmail.isPresent()) {
-                    user = byEmail.get();
-                    user.setGoogleSub(sub);
-                    user = userRepository.save(user);
-                } else {
-                    user = new User();
-                    user.setName(!name.isEmpty() ? name : email.split("@")[0]);
-                    user.setEmail(email);
-                    user.setGoogleSub(sub);
-                    user.setAuthProvider("GOOGLE");
-                    user.setRole(Role.USER);
-                    user = userRepository.save(user);
+                    // Never auto-link OAuth logins into existing password or privileged accounts
+                    throw new ConflictException("An account with this email already exists. Please sign in with your email and password.");
                 }
+                user = new User();
+                user.setName(!name.isEmpty() ? name : email.split("@")[0]);
+                user.setEmail(email);
+                user.setGoogleSub(sub);
+                user.setAuthProvider("GOOGLE");
+                user.setRole(Role.USER);
+                user = userRepository.save(user);
             }
             return new AuthResult(toResponse(user), buildSessionCookie(jwtService.generateToken(user)));
         } catch (ApiException | BadCredentialsException ex) {
@@ -184,22 +194,26 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthDtos.ForgotPasswordResponse requestPasswordReset(AuthDtos.ForgotPasswordRequest req) {
+    public AuthDtos.ForgotPasswordResponse requestPasswordReset(AuthDtos.ForgotPasswordRequest req, UserPrincipal principal) {
         if (!isMailConfigured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RESET_NOT_CONFIGURED",
                     "Email delivery is not configured yet. Configure BREVO_API_KEY + MAIL_FROM (or SMTP settings) on the server.");
         }
 
         String email = req.email().trim().toLowerCase();
-        Optional<User> optUser = userRepository.findByEmailIgnoreCase(email);
-        if (optUser.isEmpty()) {
-            return new AuthDtos.ForgotPasswordResponse(
-                    true,
-                    "If an account exists for that email, a 6-digit verification code has been sent."
-            );
+        if (principal != null && (principal.getEmail() == null || !principal.getEmail().equalsIgnoreCase(email))) {
+            throw new BadRequestException("Please verify using your own signed-in email address.");
         }
 
-        User user = optUser.get();
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new BadRequestException("No account found for this email. Please sign up first."));
+
+        boolean hasPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        if (!hasPassword && (principal == null || !principal.getId().equals(user.getId()))) {
+            throw new BadRequestException("No password is saved for this account yet. Sign in with Google first, then verify your email in Profile Settings to set a password.");
+        }
+
+        resetTokenRepository.markAllUnusedAsUsed(user.getId(), Instant.now());
         String otpCode = String.valueOf(100000 + RANDOM.nextInt(900000));
 
         byte[] rawBytes = new byte[32];
@@ -250,7 +264,10 @@ public class AuthService {
     }
 
     @Transactional
-    public void resetPassword(AuthDtos.ResetPasswordRequest req) {
+    public void resetPassword(AuthDtos.ResetPasswordRequest req, UserPrincipal principal) {
+        if (req.newPassword().isBlank() || req.newPassword().trim().length() < 8) {
+            throw new BadRequestException("Password must be at least 8 non-space characters.");
+        }
         String hash = sha256Hex(req.token().trim());
         PasswordResetToken token = resetTokenRepository.findByTokenHash(hash)
                 .orElseThrow(() -> new BadRequestException("Invalid or expired password reset link."));
@@ -258,18 +275,28 @@ public class AuthService {
             throw new BadRequestException("This password reset link has expired or was already used.");
         }
         User user = token.getUser();
+        boolean hasPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        if (!hasPassword && (principal == null || !principal.getId().equals(user.getId()))) {
+            throw new BadRequestException("No password is saved for this account yet. Sign in with Google first, then verify your email in Profile Settings to set a password.");
+        }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         userRepository.save(user);
 
-        token.setUsedAt(Instant.now());
-        resetTokenRepository.save(token);
+        resetTokenRepository.markAllUnusedAsUsed(user.getId(), Instant.now());
     }
 
     @Transactional
-    public void resetPasswordWithOtp(AuthDtos.ResetPasswordOtpRequest req) {
+    public void resetPasswordWithOtp(AuthDtos.ResetPasswordOtpRequest req, UserPrincipal principal) {
+        if (req.newPassword().isBlank() || req.newPassword().trim().length() < 8) {
+            throw new BadRequestException("Password must be at least 8 non-space characters.");
+        }
         String email = req.email().trim().toLowerCase();
         User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new BadRequestException("Invalid verification code or email."));
+                .orElseThrow(() -> new BadRequestException("No account found for this email. Please sign up first."));
+        boolean hasPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
+        if (!hasPassword && (principal == null || !principal.getId().equals(user.getId()))) {
+            throw new BadRequestException("No password is saved for this account yet. Sign in with Google first, then verify your email in Profile Settings to set a password.");
+        }
         PasswordResetToken token = resetTokenRepository.findFirstByUserIdAndCodeHashIsNotNullOrderByCreatedAtDesc(user.getId())
                 .orElseThrow(() -> new BadRequestException("No verification code found. Request a new code."));
         if (token.getUsedAt() != null || token.getExpiresAt().isBefore(Instant.now())) {
@@ -289,8 +316,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         userRepository.save(user);
 
-        token.setUsedAt(Instant.now());
-        resetTokenRepository.save(token);
+        resetTokenRepository.markAllUnusedAsUsed(user.getId(), Instant.now());
     }
 
     @Transactional
@@ -312,8 +338,13 @@ public class AuthService {
                 || !passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Current password is incorrect.");
         }
+        if (req.newPassword().isBlank() || req.newPassword().trim().length() < 8) {
+            throw new BadRequestException("Password must be at least 8 non-space characters.");
+        }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
-        return toResponse(userRepository.save(user));
+        user = userRepository.save(user);
+        resetTokenRepository.markAllUnusedAsUsed(user.getId(), Instant.now());
+        return toResponse(user);
     }
 
     public ResponseCookie clearCookie() {
