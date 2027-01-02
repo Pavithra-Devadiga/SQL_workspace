@@ -717,6 +717,11 @@
 
     async function afterSignIn(user, msg) {
       currentUser = user;
+      const submitBtn = document.querySelector('#authModalBody form button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="inline-flex items-center justify-center gap-2">${spinnerSvg()}<span>Loading workspace…</span></span>`;
+      }
       await loadAuthenticatedData();
       ui.authBusy = false;
       closeAuthModal();
@@ -727,6 +732,22 @@
         ui.route = next;
       }
       render();
+    }
+
+    function spinnerSvg() {
+      return `<svg class="w-4 h-4 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>`;
+    }
+
+    function setAuthFormBusy(form, label) {
+      if (!form) return;
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-wait');
+        btn.innerHTML = `<span class="inline-flex items-center justify-center gap-2">${spinnerSvg()}<span>${esc(label)}</span></span>`;
+      }
+      form.querySelectorAll('input').forEach(el => { el.readOnly = true; });
+      document.querySelectorAll('#authModalBody [data-amode]').forEach(el => { el.disabled = true; el.classList.add('opacity-60'); });
     }
 
     async function handleGoogleCredential(response) {
@@ -908,9 +929,11 @@
 
     async function handleLoginSubmit(e) {
       e.preventDefault();
+      if (ui.authBusy) return;
       ui.authError = ''; ui.authNotice = ''; ui.authBusy = true;
       const email = document.getElementById('loginId')?.value.trim() || '';
       const password = document.getElementById('loginPass')?.value || '';
+      setAuthFormBusy(e.target, 'Signing in…');
       try {
         const user = await apiFetch('/auth/login', { method: 'POST', body: { email, password } });
         await afterSignIn(user, `Welcome back, ${user.name}!`);
@@ -921,6 +944,7 @@
 
     async function handleSignupSubmit(e) {
       e.preventDefault();
+      if (ui.authBusy) return;
       ui.authError = ''; ui.authNotice = '';
       const name = document.getElementById('suName')?.value.trim() || '';
       const email = document.getElementById('suEmail')?.value.trim() || '';
@@ -929,6 +953,7 @@
       if (password !== password2) { ui.authError = 'Passwords do not match.'; renderAuthModal(); return; }
       if (password.trim().length < 8) { ui.authError = 'Password must be at least 8 non-space characters.'; renderAuthModal(); return; }
       ui.authBusy = true;
+      setAuthFormBusy(e.target, 'Creating account…');
       try {
         const user = await apiFetch('/auth/register', { method: 'POST', body: { name, email, password } });
         await afterSignIn(user, `Account created. Welcome, ${user.name}!`);
@@ -939,9 +964,10 @@
 
     async function handleForgotStep1(e) {
       e.preventDefault();
+      if (ui.authBusy) return;
       ui.authError = ''; ui.authNotice = ''; ui.authBusy = true;
       ui.forgotEmail = document.getElementById('fpId')?.value.trim() || '';
-      renderAuthModal();
+      setAuthFormBusy(e.target, 'Sending code…');
       try {
         const res = await apiFetch('/auth/forgot-password', { method: 'POST', body: { email: ui.forgotEmail } });
         ui.authBusy = false; ui.forgotStep = 2;
@@ -954,6 +980,7 @@
 
     async function handleForgotStep2(e) {
       e.preventDefault();
+      if (ui.authBusy) return;
       ui.authError = ''; ui.authNotice = '';
       const code = document.getElementById('fpCode')?.value.trim() || '';
       const newPassword = document.getElementById('fpNewPass')?.value || '';
@@ -961,25 +988,23 @@
       if (newPassword !== newPassword2) { ui.authError = 'Passwords do not match.'; renderAuthModal(); return; }
       if (newPassword.trim().length < 8) { ui.authError = 'Password must be at least 8 non-space characters.'; renderAuthModal(); return; }
       ui.authBusy = true;
+      setAuthFormBusy(e.target, 'Verifying & signing in…');
       try {
-        const res = await apiFetch('/auth/reset-password-otp', { method: 'POST', body: { email: ui.forgotEmail, code, newPassword } });
-        if (currentUser) {
-          currentUser = await apiFetch('/auth/me');
-          ui.authBusy = false; ui.forgotStep = 1; closeAuthModal();
-          toast('Password set successfully.'); render(); return;
-        }
-        ui.authBusy = false; ui.authMode = 'login'; ui.forgotStep = 1;
-        ui.authNotice = res.message || 'Password updated. Please sign in.';
+        const user = await apiFetch('/auth/reset-password-otp', { method: 'POST', body: { email: ui.forgotEmail, code, newPassword } });
+        ui.forgotStep = 1;
+        await afterSignIn(user, `Password updated. Welcome, ${user.name}!`);
       } catch (err) {
         ui.authBusy = false; ui.authError = err.message || 'Invalid verification code.';
+        renderAuthModal();
       }
-      renderAuthModal();
     }
 
     async function handleResetLinkSubmit(e) {
       e.preventDefault();
+      if (ui.authBusy) return;
       ui.authError = ''; ui.authNotice = ''; ui.authBusy = true;
       const newPassword = document.getElementById('rlPass')?.value || '';
+      setAuthFormBusy(e.target, 'Updating password…');
       try {
         const res = await apiFetch('/auth/reset-password', { method: 'POST', body: { token: ui.resetToken, newPassword } });
         ui.authBusy = false; ui.resetToken = '';

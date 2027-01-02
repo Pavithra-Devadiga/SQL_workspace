@@ -286,7 +286,7 @@ public class AuthService {
     }
 
     @Transactional
-    public void resetPasswordWithOtp(AuthDtos.ResetPasswordOtpRequest req, UserPrincipal principal) {
+    public AuthResult resetPasswordWithOtp(AuthDtos.ResetPasswordOtpRequest req, UserPrincipal principal) {
         if (req.newPassword().isBlank() || req.newPassword().trim().length() < 8) {
             throw new BadRequestException("Password must be at least 8 non-space characters.");
         }
@@ -314,9 +314,10 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
-        userRepository.save(user);
+        user = userRepository.save(user);
 
         resetTokenRepository.markAllUnusedAsUsed(user.getId(), Instant.now());
+        return new AuthResult(toResponse(user), buildSessionCookie(jwtService.generateToken(user)));
     }
 
     @Transactional

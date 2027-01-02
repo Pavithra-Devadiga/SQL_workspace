@@ -69,12 +69,14 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password-otp")
-    public Map<String, Object> resetPasswordOtp(
+    public ResponseEntity<AuthDtos.UserResponse> resetPasswordOtp(
             @Valid @RequestBody AuthDtos.ResetPasswordOtpRequest req,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        authService.resetPasswordWithOtp(req, principal);
-        return Map.of("ok", true, "message", "Your password has been updated. Please sign in.");
+        AuthService.AuthResult res = authService.resetPasswordWithOtp(req, principal);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, res.cookie().toString())
+                .body(res.user());
     }
 
     @PutMapping("/profile")
