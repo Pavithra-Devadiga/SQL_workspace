@@ -1,12 +1,13 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR-RENDER-BACKEND.onrender.com/api/:path*"
+      "destination": "https://sql-workspace.onrender.com/api/:path*"
     },
     {
       "source": "/",
-      "destination": "/Debrixa SQL Platform (Upgraded).html"
+      "destination": "/Debrixa%20SQL%20Platform%20(Upgraded).html"
     }
   ]
 }
