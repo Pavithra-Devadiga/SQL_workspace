@@ -57,12 +57,15 @@ public class AppProperties {
 
     public static class Auth {
         private String googleClientId = "";
+        private String brevoApiKey = "";
         private String mailFrom = "";
         private String frontendUrl = "http://localhost:5500/Debrixa%20SQL%20Platform%20(Upgraded).html";
         private int resetTokenMinutes = 30;
 
         public String getGoogleClientId() { return googleClientId; }
         public void setGoogleClientId(String googleClientId) { this.googleClientId = googleClientId; }
+        public String getBrevoApiKey() { return brevoApiKey; }
+        public void setBrevoApiKey(String brevoApiKey) { this.brevoApiKey = brevoApiKey; }
         public String getMailFrom() { return mailFrom; }
         public void setMailFrom(String mailFrom) { this.mailFrom = mailFrom; }
         public String getFrontendUrl() { return frontendUrl; }

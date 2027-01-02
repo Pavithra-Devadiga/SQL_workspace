@@ -30,7 +30,7 @@ See `.env.example` for the full list:
 - `CORS_ALLOWED_ORIGINS` (comma-separated allowed origins; includes `localhost` and `127.0.0.1` ports `5500`, `3000`, `5173`)
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` (optional initial admin seeding)
 - Optional **Google Sign-In**: `GOOGLE_CLIENT_ID` (Google Cloud OAuth 2.0 Web Client ID)
-- Optional **Email OTP / Forgot Password**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`, `FRONTEND_URL`, `RESET_TOKEN_MINUTES` (emails are sent with sender display name `Debrixa`)
+- Optional **Email OTP / Forgot Password (Deployed / Render Free)**: `BREVO_API_KEY` + `MAIL_FROM` (uses Brevo HTTPS API on port 443 — 300 free emails/day, no domain needed; emails display sender name `Debrixa`). Falls back to SMTP locally (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`, `FRONTEND_URL`, `RESET_TOKEN_MINUTES`).
 
 ## Local Development
 1. Create the PostgreSQL database:

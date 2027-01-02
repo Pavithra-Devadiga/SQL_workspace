@@ -21,7 +21,10 @@ $env:ADMIN_NAME = "Administrator"
 # Optional: Google Sign-In (Google Cloud OAuth 2.0 Web Client ID)
 $env:GOOGLE_CLIENT_ID = "your_google_oauth_web_client_id_here"
 
-# Optional: Forgot Password Email (Gmail App Password)
+# Optional: Email OTP / Forgot Password (Brevo HTTPS API works on Render Free; leave blank locally to use Gmail SMTP below)
+$env:BREVO_API_KEY = ""
+
+# Optional: Forgot Password Email (Gmail App Password — works locally)
 $env:SMTP_HOST = "smtp.gmail.com"
 $env:SMTP_PORT = "587"
 $env:SMTP_USERNAME = "your_email@gmail.com"

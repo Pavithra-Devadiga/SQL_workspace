@@ -41,6 +41,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -185,7 +187,7 @@ public class AuthService {
     public AuthDtos.ForgotPasswordResponse requestPasswordReset(AuthDtos.ForgotPasswordRequest req) {
         if (!isMailConfigured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RESET_NOT_CONFIGURED",
-                    "Email delivery is not configured yet. Configure SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, and MAIL_FROM on the server.");
+                    "Email delivery is not configured yet. Configure BREVO_API_KEY + MAIL_FROM (or SMTP settings) on the server.");
         }
 
         String email = req.email().trim().toLowerCase();
@@ -215,25 +217,27 @@ public class AuthService {
         String sep = baseUrl.contains("?") ? "&" : "?";
         String resetLink = baseUrl + sep + "resetToken=" + URLEncoder.encode(rawLinkToken, StandardCharsets.UTF_8);
 
+        String subject = "Your Debrixa verification code: " + otpCode;
+        String html = """
+                <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;">
+                  <h2 style="margin:0 0 8px;color:#4f46e5;">Debrixa</h2>
+                  <p style="margin:0 0 16px;font-size:14px;">Hello %s,</p>
+                  <p style="margin:0 0 12px;font-size:14px;">Use this 6-digit verification code to reset or set your password:</p>
+                  <div style="margin:16px 0;padding:16px;border-radius:12px;background:#eef2ff;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#312e81;">%s</div>
+                  <p style="margin:16px 0 8px;font-size:13px;color:#475569;">Or open this link directly:</p>
+                  <p style="margin:0 0 16px;word-break:break-all;"><a href="%s" style="color:#4f46e5;font-weight:600;">Reset Password</a></p>
+                  <p style="margin:0;font-size:12px;color:#64748b;">This code expires in %d minutes. If you did not request this, you can safely ignore this email.</p>
+                </div>
+                """.formatted(escapeHtml(user.getName()), otpCode, resetLink, props.getAuth().getResetTokenMinutes());
+
         try {
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
-            helper.setFrom(new InternetAddress(trim(props.getAuth().getMailFrom()), "Debrixa", "UTF-8"));
-            helper.setTo(user.getEmail());
-            helper.setSubject("Your Debrixa verification code: " + otpCode);
-            String html = """
-                    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;">
-                      <h2 style="margin:0 0 8px;color:#4f46e5;">Debrixa</h2>
-                      <p style="margin:0 0 16px;font-size:14px;">Hello %s,</p>
-                      <p style="margin:0 0 12px;font-size:14px;">Use this 6-digit verification code to reset or set your password:</p>
-                      <div style="margin:16px 0;padding:16px;border-radius:12px;background:#eef2ff;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#312e81;">%s</div>
-                      <p style="margin:16px 0 8px;font-size:13px;color:#475569;">Or open this link directly:</p>
-                      <p style="margin:0 0 16px;word-break:break-all;"><a href="%s" style="color:#4f46e5;font-weight:600;">Reset Password</a></p>
-                      <p style="margin:0;font-size:12px;color:#64748b;">This code expires in %d minutes. If you did not request this, you can safely ignore this email.</p>
-                    </div>
-                    """.formatted(escapeHtml(user.getName()), otpCode, resetLink, props.getAuth().getResetTokenMinutes());
-            helper.setText(html, true);
-            mailSender.send(mimeMessage);
+            if (isBrevoConfigured()) {
+                sendViaBrevo(user.getEmail(), user.getName(), subject, html);
+            } else {
+                sendViaSmtp(user.getEmail(), subject, html);
+            }
+        } catch (ApiException ex) {
+            throw ex;
         } catch (Exception ex) {
             log.warn("Password reset email delivery failed", ex);
             throw new ApiException(HttpStatus.BAD_GATEWAY, "MAIL_FAILED", "Could not send verification email right now.");
@@ -357,8 +361,49 @@ public class AuthService {
         userRepository.save(user);
     }
 
-    private boolean isMailConfigured() {
+    private boolean isBrevoConfigured() {
+        return !trim(props.getAuth().getBrevoApiKey()).isEmpty() && !trim(props.getAuth().getMailFrom()).isEmpty();
+    }
+
+    private boolean isSmtpConfigured() {
         return mailSender != null && !smtpHost.isEmpty() && !trim(props.getAuth().getMailFrom()).isEmpty();
+    }
+
+    private boolean isMailConfigured() {
+        return isBrevoConfigured() || isSmtpConfigured();
+    }
+
+    private void sendViaBrevo(String toEmail, String toName, String subject, String htmlContent) throws Exception {
+        Map<String, Object> payload = Map.of(
+                "sender", Map.of("name", "Debrixa", "email", trim(props.getAuth().getMailFrom())),
+                "to", List.of(Map.of("email", toEmail, "name", toName != null && !toName.isBlank() ? toName : toEmail)),
+                "subject", subject,
+                "htmlContent", htmlContent
+        );
+        String json = objectMapper.writeValueAsString(payload);
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                .timeout(Duration.ofSeconds(12))
+                .header("api-key", trim(props.getAuth().getBrevoApiKey()))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) {
+            log.warn("Brevo API email failed with status {}", res.statusCode());
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "MAIL_FAILED", "Could not send verification email right now.");
+        }
+    }
+
+    private void sendViaSmtp(String toEmail, String subject, String htmlContent) throws Exception {
+        MimeMessage mimeMessage = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
+        helper.setFrom(new InternetAddress(trim(props.getAuth().getMailFrom()), "Debrixa", "UTF-8"));
+        helper.setTo(toEmail);
+        helper.setSubject(subject);
+        helper.setText(htmlContent, true);
+        mailSender.send(mimeMessage);
     }
 
     private String escapeHtml(String s) {
